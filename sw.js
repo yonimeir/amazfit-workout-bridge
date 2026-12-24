@@ -1,7 +1,7 @@
 // Service Worker for Amazfit Workout Bridge
 // Handles Web Share Target API (sharing images/text directly from WhatsApp/Android)
 
-const CACHE_NAME = 'workout-bridge-v1';
+const CACHE_NAME = 'workout-bridge-v2';
 const SHARED_CACHE = 'shared-content-cache';
 
 self.addEventListener('install', (event) => {
@@ -9,7 +9,15 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys
+          .filter((k) => k !== CACHE_NAME && k !== SHARED_CACHE)
+          .map((k) => caches.delete(k))
+      ))
+      .then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener('fetch', (event) => {
@@ -21,8 +29,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Standard network fetch
-  event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
+  // Only handle same-origin GET requests; let API POSTs (intervals.icu) and CDNs bypass SW cleanly
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin) {
+    return;
+  }
+
+  // Always network-first for app shell so bug fixes arrive immediately on the phone
+  event.respondWith(
+    fetch(event.request, { cache: 'no-store' }).catch(() => caches.match(event.request))
+  );
 });
 
 async function handleShareTarget(request) {
@@ -30,7 +45,6 @@ async function handleShareTarget(request) {
     const formData = await request.formData();
     const cache = await caches.open(SHARED_CACHE);
 
-    // Extract shared image file if present
     const imageFile = formData.get('image');
     if (imageFile && imageFile.size > 0) {
       await cache.put('/shared-image', new Response(imageFile, {
@@ -41,13 +55,11 @@ async function handleShareTarget(request) {
       }));
     }
 
-    // Extract shared text/URL if present
     const textData = formData.get('text') || formData.get('title') || formData.get('url');
     if (textData) {
       await cache.put('/shared-text', new Response(textData));
     }
 
-    // Redirect to main app with query param indicating shared content is ready
     return Response.redirect('/?shared=1', 303);
   } catch (err) {
     console.error('Error handling share target in Service Worker:', err);
