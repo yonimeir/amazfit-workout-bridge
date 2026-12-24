@@ -41,7 +41,7 @@ test('secondsToDisplay formats MM:SS cleanly', () => {
   assert.equal(secondsToDisplay(3750), '1:02:30');
 });
 
-test('parses Coach Screenshot 2 EXACT OCR text: 5 * (7\' HP, 1:30\' recover)', () => {
+test('parses Coach Screenshot 2 EXACT OCR text with auto Lap Press on Warmup/Cooldown', () => {
   const ocr = `
 Workout Name
 5 * (7' HP, 1:30' recover)
@@ -69,11 +69,10 @@ Lap Button Press
   assert.equal(res.workout.runLabel, 'HP');
   assert.equal(res.workout.warmupSec, 600);
   assert.equal(res.workout.cooldownSec, 600);
-  assert.equal(res.detectedWarmupLap, true);
-  assert.equal(res.detectedCooldownLap, true);
-  assert.equal(res.matched.repeats, true);
-  assert.equal(res.matched.run, true);
-  assert.equal(res.matched.rest, true);
+  assert.equal(res.workout.warmupLap, true);
+  assert.equal(res.workout.cooldownLap, true);
+  assert.equal(res.workout.runLap, false);
+  assert.equal(res.workout.restLap, false);
   assert.equal(res.warnings.length, 0);
 });
 
@@ -99,12 +98,36 @@ Lap Button Press
   assert.equal(res.workout.repeats, 4);
   assert.equal(res.workout.runSec, 600);
   assert.equal(res.workout.restSec, 120);
-  assert.equal(res.detectedWarmupLap, true);
-  assert.equal(res.detectedCooldownLap, true);
+  assert.equal(res.workout.warmupLap, true);
+  assert.equal(res.workout.cooldownLap, true);
   assert.equal(res.warnings.length, 0);
 });
 
-test('parses shorthand only when Garmin steps are missing or garbled', () => {
+test('parses Lap Button Press on Run/Recover steps too', () => {
+  const ocr = `
+Warm Up
+10:00
+Repeat
+3 Times
+Run
+Lap Button Press
+Recover
+1:30
+Cool Down
+5:00
+  `;
+  const res = parseWorkoutText(ocr);
+  assert.equal(res.workout.warmupLap, false);
+  assert.equal(res.workout.warmupSec, 600);
+  assert.equal(res.workout.runLap, true);
+  assert.equal(res.workout.restLap, false);
+  assert.equal(res.workout.restSec, 90);
+  assert.equal(res.workout.cooldownLap, false);
+  assert.equal(res.workout.cooldownSec, 300);
+  assert.equal(res.warnings.length, 0);
+});
+
+test('parses shorthand and OCR typos (; and .)', () => {
   const r1 = parseWorkoutText("5 * (7' HP, 1:30' recover)");
   assert.equal(r1.workout.repeats, 5);
   assert.equal(r1.workout.runSec, 420);
@@ -121,20 +144,18 @@ test('parses shorthand only when Garmin steps are missing or garbled', () => {
   assert.equal(r3.workout.runSec, 420);
   assert.equal(r3.workout.restSec, 90);
 
-  // OCR semicolon instead of colon
   const r4 = parseWorkoutText('Repeat 5 Times\nRun\n7;00\nRecover\n1;30');
   assert.equal(r4.workout.repeats, 5);
   assert.equal(r4.workout.runSec, 420);
   assert.equal(r4.workout.restSec, 90);
 
-  // OCR dot instead of colon (no apostrophe)
   const r5 = parseWorkoutText('Repeat 5 Times\nRun\n7.00\nRecover\n1.30');
   assert.equal(r5.workout.repeats, 5);
   assert.equal(r5.workout.runSec, 420);
   assert.equal(r5.workout.restSec, 90);
 });
 
-test('buildIntervalsDescription generates valid, complete syntax with NO bare Press lap', () => {
+test('buildIntervalsDescription supports per-step press lap with explicit durations', () => {
   const desc = buildIntervalsDescription({
     repeats: 5,
     runSec: 420,
@@ -143,27 +164,29 @@ test('buildIntervalsDescription generates valid, complete syntax with NO bare Pr
     cooldownSec: 600,
     restType: 'recovery',
     runLabel: 'HP',
-    usePressLap: false
+    warmupLap: true,
+    runLap: false,
+    restLap: true,
+    cooldownLap: true
   });
 
   const expected = [
     'Warmup',
-    '- 10m intensity=warmup',
+    '- 10m press lap intensity=warmup',
     '',
     'Main set 5x',
     '- Run HP 7m intensity=interval',
-    '- Recover 1m30s intensity=recovery',
+    '- Recover 1m30s press lap intensity=recovery',
     '',
     'Cooldown',
-    '- 10m intensity=cooldown'
+    '- 10m press lap intensity=cooldown'
   ].join('\n');
 
   assert.equal(desc, expected);
-  assert.ok(!/press lap/i.test(desc));
   assert.ok(!/\d+\.\d+m/.test(desc));
 });
 
-test('buildIntervalsDescription includes duration even when usePressLap is enabled', () => {
+test('buildIntervalsDescription omits press lap when all per-step flags are false', () => {
   const desc = buildIntervalsDescription({
     repeats: 5,
     runSec: 420,
@@ -172,58 +195,78 @@ test('buildIntervalsDescription includes duration even when usePressLap is enabl
     cooldownSec: 300,
     restType: 'rest',
     runLabel: '',
-    usePressLap: true
+    warmupLap: false,
+    runLap: false,
+    restLap: false,
+    cooldownLap: false
   });
 
-  assert.match(desc, /- 10m press lap intensity=warmup/);
-  assert.match(desc, /- Rest 1m30s intensity=rest/);
-  assert.match(desc, /- 5m press lap intensity=cooldown/);
+  assert.equal(desc, [
+    'Warmup',
+    '- 10m intensity=warmup',
+    '',
+    'Main set 5x',
+    '- Run 7m intensity=interval',
+    '- Rest 1m30s intensity=rest',
+    '',
+    'Cooldown',
+    '- 5m intensity=cooldown'
+  ].join('\n'));
 });
 
-test('buildIntervalsDescription omits warmup/cooldown cleanly when set to 0', () => {
+test('buildIntervalsDescription keeps step if Lap flag is on even with 0 sec', () => {
   const desc = buildIntervalsDescription({
-    repeats: 5,
-    runSec: 420,
-    restSec: 90,
+    repeats: 4,
+    runSec: 600,
+    restSec: 0,
     warmupSec: 0,
     cooldownSec: 0,
     restType: 'recovery',
     runLabel: '',
-    usePressLap: false
+    warmupLap: true,
+    runLap: false,
+    restLap: true,
+    cooldownLap: false
   });
 
   assert.equal(desc, [
-    'Main set 5x',
-    '- Run 7m intensity=interval',
-    '- Recover 1m30s intensity=recovery'
+    'Warmup',
+    '- 10m press lap intensity=warmup',
+    '',
+    'Main set 4x',
+    '- Run 10m intensity=interval',
+    '- Recover 1m press lap intensity=recovery'
   ].join('\n'));
 });
 
 test('calcTotalDurationSec computes exact workout length', () => {
-  // 10m + 5*(7m + 1m30s) + 10m = 600 + 5*510 + 600 = 3750s = 62:30
   const total = calcTotalDurationSec({
     warmupSec: 600,
     repeats: 5,
     runSec: 420,
     restSec: 90,
-    cooldownSec: 600
+    cooldownSec: 600,
+    warmupLap: true,
+    cooldownLap: true
   });
   assert.equal(total, 3750);
   assert.equal(secondsToDisplay(total), '1:02:30');
 });
 
-test('verifyWorkoutDoc passes on valid Intervals.icu response and catches dropped steps', () => {
+test('verifyWorkoutDoc passes on valid response and catches missing steps', () => {
   const expected = {
     warmupSec: 600,
     repeats: 5,
     runSec: 420,
     restSec: 90,
-    cooldownSec: 600
+    cooldownSec: 600,
+    warmupLap: true,
+    cooldownLap: true
   };
 
   const goodDoc = {
     steps: [
-      { duration: 600, warmup: true, intensity: 'warmup' },
+      { duration: 600, warmup: true, intensity: 'warmup', press_lap: true },
       {
         reps: 5,
         steps: [
@@ -231,23 +274,13 @@ test('verifyWorkoutDoc passes on valid Intervals.icu response and catches droppe
           { duration: 90, intensity: 'recovery', text: 'Recover' }
         ]
       },
-      { duration: 600, cooldown: true, intensity: 'cooldown' }
+      { duration: 600, cooldown: true, intensity: 'cooldown', press_lap: true }
     ]
   };
-  const okRes = verifyWorkoutDoc(goodDoc, expected);
-  assert.equal(okRes.ok, true);
-  assert.equal(okRes.issues.length, 0);
+  assert.equal(verifyWorkoutDoc(goodDoc, expected).ok, true);
 
-  // Simulate the EXACT bug the user experienced (no warmup, no rest, no cooldown, wrong rest)
   const brokenDoc = {
-    steps: [
-      {
-        reps: 5,
-        steps: [
-          { duration: 420 }
-        ]
-      }
-    ]
+    steps: [{ reps: 5, steps: [{ duration: 420 }] }]
   };
   const badRes = verifyWorkoutDoc(brokenDoc, expected);
   assert.equal(badRes.ok, false);

@@ -1,7 +1,7 @@
 // Service Worker for Amazfit Workout Bridge
 // Handles Web Share Target API (sharing images/text directly from WhatsApp/Android)
 
-const CACHE_NAME = 'workout-bridge-v2';
+const CACHE_NAME = 'workout-bridge-v3';
 const SHARED_CACHE = 'shared-content-cache';
 
 self.addEventListener('install', (event) => {
