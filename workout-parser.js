@@ -7,11 +7,6 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  /**
-   * Parse a time string into integer seconds.
-   * Supports: "7:00", "1:30", "1:30'", "1;30", "1m30s", "1m 30", "90s", "1.5m", "7'", "7", "130" (1:30)
-   * Returns null if invalid.
-   */
   function parseTimeToSeconds(raw) {
     if (raw === null || raw === undefined) return null;
     if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 0) {
@@ -19,7 +14,7 @@
     }
     const s = String(raw)
       .trim()
-      .replace(/[׳’′]/g, "'")
+      .replace(/[׳’′`]/g, "'")
       .replace(/[״”″]/g, '"')
       .replace(/;/g, ':');
 
@@ -27,17 +22,14 @@
 
     // 1. Combined h/m/s format: "1h2m3s", "1m30s", "1m 30", "7m", "90s"
     const hmsMatch = s.match(/^(?:(\d+(?:\.\d+)?)\s*h(?:ours?|rs?)?\s*)?(?:(\d+(?:\.\d+)?)\s*m(?:ins?|inutes?)?\s*)?(?:(\d+(?:\.\d+)?)\s*(?:s(?:ecs?|econds?)?)?)?$/i);
-    if (hmsMatch && (hmsMatch[1] || hmsMatch[2] || hmsMatch[3])) {
-      const hasUnit = /[hms]/i.test(s);
-      if (hasUnit) {
-        const h = hmsMatch[1] ? parseFloat(hmsMatch[1]) : 0;
-        const m = hmsMatch[2] ? parseFloat(hmsMatch[2]) : 0;
-        const sec = hmsMatch[3] ? parseFloat(hmsMatch[3]) : 0;
-        return Math.round(h * 3600 + m * 60 + sec);
-      }
+    if (hmsMatch && (hmsMatch[1] || hmsMatch[2] || hmsMatch[3]) && /[hms]/i.test(s)) {
+      const h = hmsMatch[1] ? parseFloat(hmsMatch[1]) : 0;
+      const m = hmsMatch[2] ? parseFloat(hmsMatch[2]) : 0;
+      const sec = hmsMatch[3] ? parseFloat(hmsMatch[3]) : 0;
+      return Math.round(h * 3600 + m * 60 + sec);
     }
 
-    // 2. Colon format: "HH:MM:SS" or "MM:SS" (with optional trailing ' or m)
+    // 2. Colon format: "HH:MM:SS" or "MM:SS"
     const colonMatch = s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*['"m]?$/i);
     if (colonMatch) {
       if (colonMatch[3] !== undefined) {
@@ -46,85 +38,30 @@
       return parseInt(colonMatch[1], 10) * 60 + parseInt(colonMatch[2], 10);
     }
 
-    // 3. Explicit seconds: "90s", "45sec"
+    // 3. Explicit seconds
     const secOnly = s.match(/^(\d+)\s*(?:s|sec|secs|seconds|")$/i);
-    if (secOnly) {
-      return parseInt(secOnly[1], 10);
-    }
+    if (secOnly) return parseInt(secOnly[1], 10);
 
-    // 4. Plain minutes (optional decimal or trailing '): "7", "7'", "1.5"
+    // 4. Plain minutes (optional decimal or trailing ')
     const minOnly = s.match(/^(\d+(?:\.\d+)?)\s*'?$/);
-    if (minOnly) {
-      return Math.round(parseFloat(minOnly[1]) * 60);
-    }
-
-    return null;
-  }
-
-  /**
-   * Extract a time value from inside an arbitrary segment like "7' HP" or "1:30' recover" or "1m30s rest".
-   * Returns { seconds, label } or null.
-   */
-  function extractTimeToken(segment) {
-    if (!segment) return null;
-    const s = String(segment)
-      .replace(/[׳’′]/g, "'")
-      .replace(/[״”″]/g, '"')
-      .replace(/;/g, ':')
-      .trim();
-
-    // Priority 1: Explicit MM:SS (e.g. "1:30", "7:00", "01:30'")
-    let m = s.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*['"m]?/i);
-    if (m) {
-      const sec = m[3] !== undefined
-        ? parseInt(m[1], 10) * 3600 + parseInt(m[2], 10) * 60 + parseInt(m[3], 10)
-        : parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
-      const label = cleanLabel(s.replace(m[0], ' '));
-      return { seconds: sec, label };
-    }
-
-    // Priority 2: Explicit XmYs / Xm / Xs (e.g. "1m30s", "7m", "90s")
-    m = s.match(/(\d+)\s*m(?:ins?|inutes?)?\s*(\d+)\s*s(?:ecs?|econds?)?/i);
-    if (m) {
-      const sec = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
-      return { seconds: sec, label: cleanLabel(s.replace(m[0], ' ')) };
-    }
-
-    m = s.match(/(\d+(?:\.\d+)?)\s*(h|m|s|min|mins|minute|minutes|sec|secs|seconds)\b/i);
-    if (m) {
-      const val = parseFloat(m[1]);
-      const unit = m[2].toLowerCase();
-      let sec = val * 60;
-      if (unit.startsWith('h')) sec = val * 3600;
-      else if (unit.startsWith('s')) sec = val;
-      return { seconds: Math.round(sec), label: cleanLabel(s.replace(m[0], ' ')) };
-    }
-
-    // Priority 3: OCR colon-as-dot for two-digit seconds (e.g. "1.30'" or "1.30" or "7.00")
-    m = s.match(/(\d{1,2})\.([0-5]\d)(?!\d|\s*(?:km|mi|min|mins|m|s|sec)\b)\s*'?/i);
-    if (m) {
-      const sec = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
-      return { seconds: sec, label: cleanLabel(s.replace(m[0], ' ')) };
-    }
-
-    // Priority 4: Minutes with prime mark or plain number (e.g. "7'", "10'", "2")
-    m = s.match(/(\d+(?:\.\d+)?)\s*'/);
-    if (m) {
-      return { seconds: Math.round(parseFloat(m[1]) * 60), label: cleanLabel(s.replace(m[0], ' ')) };
-    }
-
-    m = s.match(/(\d+(?:\.\d+)?)/);
-    if (m) {
-      return { seconds: Math.round(parseFloat(m[1]) * 60), label: cleanLabel(s.replace(m[0], ' ')) };
-    }
+    if (minOnly) return Math.round(parseFloat(minOnly[1]) * 60);
 
     return null;
   }
 
   function cleanLabel(str) {
     return String(str || '')
-      .replace(/\b(recover|recovery|rest|run|easy|lap|button|press|times)\b/gi, '')
-      .replace(/^[\s,.:;|•\-/]+|[\s,.:;|•\-/]+$/g, '')
+      .replace(/^[\s,.:;|•\-—–=≡]+/, '')
+      .replace(/[\s,.:;|•=≡]+$/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function cleanLabelPreserveSign(str) {
+    // Preserve leading +/- for pace cues like "+15" or "-15", only strip comma/colon/OCR noise
+    return String(str || '')
+      .replace(/^[\s,.:;|•=≡]+/, '')
+      .replace(/[\s,.:;|•=≡]+$/, '')
       .replace(/\s+/g, ' ')
       .trim();
   }
@@ -134,9 +71,92 @@
   }
 
   /**
-   * Format integer seconds into exact Intervals.icu duration syntax.
-   * Examples: 420 -> "7m", 90 -> "1m30s", 45 -> "45s", 3600 -> "1h", 3690 -> "1h1m30s"
+   * Extract a time value and trailing coach label from a Garmin step line.
+   * Examples:
+   *   "5:00, +15"           -> { seconds: 300, label: "+15" }
+   *   "5:00, HP/ 10k pace"  -> { seconds: 300, label: "HP/ 10k pace" }
+   *   "5:00, -15"           -> { seconds: 300, label: "-15" }
+   *   "7:00, HP"            -> { seconds: 420, label: "HP" }
+   *   "1:30' recover"       -> { seconds: 90,  label: "" }
    */
+  function extractTimeToken(segment) {
+    if (!segment) return null;
+    const s = String(segment)
+      .replace(/[׳’′`]/g, "'")
+      .replace(/[״”″]/g, '"')
+      .replace(/;/g, ':')
+      .trim();
+
+    // Priority 1: MM:SS or HH:MM:SS
+    let m = s.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*['"m]?/i);
+    if (m) {
+      const sec = m[3] !== undefined
+        ? parseInt(m[1], 10) * 3600 + parseInt(m[2], 10) * 60 + parseInt(m[3], 10)
+        : parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+      const after = s.slice(m.index + m[0].length);
+      const before = s.slice(0, m.index);
+      const rawLabel = (cleanLabelPreserveSign(after) || cleanLabel(before))
+        .replace(/^(?:recover(?:y)?|rest|run)\b/i, '')
+        .trim();
+      return { seconds: sec, label: cleanLabelPreserveSign(rawLabel) };
+    }
+
+    // Priority 2: XmYs / Xm / Xs
+    m = s.match(/(\d+)\s*m(?:ins?|inutes?)?\s*(\d+)\s*s(?:ecs?|econds?)?/i);
+    if (m) {
+      const sec = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+      const after = s.slice(m.index + m[0].length);
+      const before = s.slice(0, m.index);
+      return { seconds: sec, label: cleanLabelPreserveSign(after || before) };
+    }
+
+    m = s.match(/(\d+(?:\.\d+)?)\s*(h|m|s|min|mins|minute|minutes|sec|secs|seconds)\b/i);
+    if (m) {
+      const val = parseFloat(m[1]);
+      const unit = m[2].toLowerCase();
+      let sec = val * 60;
+      if (unit.startsWith('h')) sec = val * 3600;
+      else if (unit.startsWith('s')) sec = val;
+      const after = s.slice(m.index + m[0].length);
+      const before = s.slice(0, m.index);
+      const rawLabel = (cleanLabelPreserveSign(after) || cleanLabel(before))
+        .replace(/^(?:recover(?:y)?|rest|run)\b/i, '')
+        .trim();
+      return { seconds: Math.round(sec), label: cleanLabelPreserveSign(rawLabel) };
+    }
+
+    // Priority 3: OCR colon-as-dot ("1.30" or "5.00" with exactly 2 trailing digits 00-59)
+    m = s.match(/(\d{1,2})\.([0-5]\d)(?!\d|\s*(?:km|mi|min|mins|m|s|sec)\b)\s*'?/i);
+    if (m) {
+      const sec = parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+      const after = s.slice(m.index + m[0].length);
+      const before = s.slice(0, m.index);
+      return { seconds: sec, label: cleanLabelPreserveSign(after || before) };
+    }
+
+    // Priority 4: Minutes with prime mark or bare number ("5'", "10'", "2")
+    m = s.match(/(\d+(?:\.\d+)?)\s*'/);
+    if (m) {
+      const after = s.slice(m.index + m[0].length);
+      const before = s.slice(0, m.index);
+      const rawLabel = cleanLabelPreserveSign(after || before)
+        .replace(/\b(recover|recovery|rest|run)\b/gi, '')
+        .trim();
+      return { seconds: Math.round(parseFloat(m[1]) * 60), label: cleanLabelPreserveSign(rawLabel) };
+    }
+
+    m = s.match(/(\d+(?:\.\d+)?)/);
+    if (m) {
+      const after = s.slice(m.index + m[0].length);
+      const rawLabel = cleanLabelPreserveSign(after)
+        .replace(/\b(recover|recovery|rest|run)\b/gi, '')
+        .trim();
+      return { seconds: Math.round(parseFloat(m[1]) * 60), label: cleanLabelPreserveSign(rawLabel) };
+    }
+
+    return null;
+  }
+
   function secondsToIntervalsDuration(totalSeconds) {
     const sec = Math.max(0, Math.round(Number(totalSeconds) || 0));
     if (sec === 0) return '0s';
@@ -150,306 +170,425 @@
     return out || '0s';
   }
 
-  /**
-   * Format integer seconds for UI display ("MM:SS" or "H:MM:SS").
-   */
   function secondsToDisplay(totalSeconds) {
     const sec = Math.max(0, Math.round(Number(totalSeconds) || 0));
     const h = Math.floor(sec / 3600);
     const m = Math.floor((sec % 3600) / 60);
     const s = sec % 60;
     const ss = String(s).padStart(2, '0');
-    if (h > 0) {
-      return `${h}:${String(m).padStart(2, '0')}:${ss}`;
-    }
+    if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${ss}`;
     return `${m}:${ss}`;
   }
 
-  /**
-   * Normalize OCR text from Garmin Connect screenshots or WhatsApp messages.
-   */
-  function normalizeText(raw) {
+  function normalizeLines(raw) {
     return String(raw || '')
       .replace(/\r\n/g, '\n')
       .replace(/[׳’′`]/g, "'")
       .replace(/[״”″]/g, '"')
       .replace(/[×]/g, '*')
       .replace(/;/g, ':')
-      .replace(/[^\S\n]+/g, ' ');
+      .split('\n')
+      .map(line => line
+        // Strip Garmin Edit screen drag handles / stray icons on line edges
+        .replace(/^[\s|•°oO0]{0,2}(?=[A-Za-zא-ת])/g, (m) => (/^[oO0]$/.test(m.trim()) ? m : ''))
+        .replace(/[\s≡=]+$/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+      )
+      .filter(Boolean);
+  }
+
+  function detectStepHeader(line) {
+    // Matches: "Run", "Run 5:00, +15", "ריצה 5:00", "Recover", "Recovery 2:00", "Rest 1:30"
+    let m = line.match(/^(?:Run|ריצה)(?:\s+(.+))?$/i);
+    if (m) return { type: 'run', rest: (m[1] || '').trim() };
+
+    m = line.match(/^(?:Recover(?:y)?|התאוששות)(?:\s+(.+))?$/i);
+    if (m) return { type: 'recover', rest: (m[1] || '').trim() };
+
+    m = line.match(/^(?:Rest|מנוחה)(?:\s+(.+))?$/i);
+    if (m) return { type: 'rest', rest: (m[1] || '').trim() };
+
+    return null;
+  }
+
+  function parseStepContent(type, content) {
+    const c = String(content || '').trim();
+    if (!c) return null;
+    if (isLapText(c)) {
+      return {
+        type,
+        mode: 'lap',
+        durationSec: type === 'run' ? 300 : 60,
+        label: ''
+      };
+    }
+    const tok = extractTimeToken(c);
+    if (tok && tok.seconds >= 5 && tok.seconds <= 10800) {
+      return {
+        type,
+        mode: 'time',
+        durationSec: tok.seconds,
+        label: tok.label || ''
+      };
+    }
+    return null;
   }
 
   /**
-   * Parse Garmin Connect screenshot OCR text OR shorthand coach text.
+   * Parse Garmin Connect Preview OR Edit screenshots, as well as shorthand text.
+   * Supports ANY number of steps inside Repeat (e.g. 3* [5:00 +15, 5:00 HP/10k, 5:00 -15, 2:00 recover]).
    */
   function parseWorkoutText(rawText) {
-    const text = normalizeText(rawText);
+    const lines = normalizeLines(rawText);
     const warnings = [];
     const matched = {
       repeats: false,
-      run: false,
-      rest: false,
+      steps: false,
       warmup: false,
       cooldown: false
     };
 
+    let warmup = { enabled: true, mode: 'time', durationSec: 600 };
+    let cooldown = { enabled: true, mode: 'time', durationSec: 600 };
     let repeats = null;
-    let runSec = null;
-    let restSec = null;
-    let warmupSec = null;
-    let cooldownSec = null;
-    let runLabel = '';
-    let warmupLap = false;
-    let runLap = false;
-    let restLap = false;
-    let cooldownLap = false;
-    let explicitName = '';
+    let steps = [];
+    let headerName = '';
 
-    // --- 1. Extract structured Garmin "Workout Steps" section ---
-    const repeatMatch =
-      text.match(/Repeat[\s\S]{0,20}?(\d{1,2})\s*(?:Times|Time|x)?/i) ||
-      text.match(/(\d{1,2})\s*(?:Times|חזרות)/i);
-    if (repeatMatch) {
-      const n = parseInt(repeatMatch[1], 10);
-      if (n >= 1 && n <= 50) {
-        repeats = n;
-        matched.repeats = true;
+    // Extract Garmin workout title line if present (e.g. "3* 5',5',5'" or "5 * (7' HP, 1:30' recover)")
+    for (const line of lines) {
+      if (/^workout\s*steps$/i.test(line)) break;
+      if (/^(cancel|preview|update|options|workout\s*name|\d{1,2}:\d{2})$/i.test(line)) continue;
+      if (/\d+\s*[\*xX]/.test(line)) {
+        headerName = line;
+        break;
       }
     }
 
-    const runSectionMatch = text.match(/(?:^|\n|\s)(?:Run|ריצה)\s*[:\-]?\s*\n?\s*([^\n]{1,40})/i);
-    if (runSectionMatch) {
-      const line = runSectionMatch[1].trim();
-      if (isLapText(line)) {
-        runLap = true;
-        matched.run = true;
-      } else {
-        const tok = extractTimeToken(line);
-        if (tok && tok.seconds >= 10 && tok.seconds <= 10800) {
-          runSec = tok.seconds;
-          matched.run = true;
-          if (tok.label) runLabel = tok.label;
+    // --- 1. Sequential state-machine parser for Garmin Workout Steps ---
+    let section = 'header';
+    let pendingStepType = null;
+    let awaitingRepeatCount = false;
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+
+      // Ignore UI chrome on Edit/Preview screens
+      if (/^(cancel|preview|update|options|schedule\s*workout|\+?\s*add\s*step|workout\s*name)$/i.test(line)) {
+        continue;
+      }
+      if (/^workout\s*notes/i.test(line)) {
+        section = 'notes';
+        pendingStepType = null;
+        continue;
+      }
+      if (/^workout\s*steps$/i.test(line)) {
+        section = 'steps';
+        continue;
+      }
+
+      if (section === 'notes') continue;
+
+      if (/^warm\s*up\b|^חימום\b/i.test(line)) {
+        section = 'warmup';
+        pendingStepType = null;
+        const inline = line.replace(/^(?:warm\s*up|חימום)\s*[:\-]?\s*/i, '').trim();
+        if (inline) {
+          const wu = parseStepContent('warmup', inline);
+          if (wu) {
+            warmup = { enabled: true, mode: wu.mode, durationSec: wu.mode === 'lap' ? 600 : wu.durationSec };
+            matched.warmup = true;
+          }
         }
+        continue;
       }
-    }
 
-    const restSectionMatch = text.match(/(?:^|\n|\s)(?:Recover(?:y)?|Rest|מנוחה|התאוששות)\s*[:\-]?\s*\n?\s*([^\n]{1,40})/i);
-    if (restSectionMatch) {
-      const line = restSectionMatch[1].trim();
-      if (isLapText(line)) {
-        restLap = true;
-        matched.rest = true;
-      } else {
-        const tok = extractTimeToken(line);
-        if (tok && tok.seconds >= 5 && tok.seconds <= 3600) {
-          restSec = tok.seconds;
-          matched.rest = true;
+      if (/^cool\s*down\b|^שחרור\b/i.test(line)) {
+        section = 'cooldown';
+        pendingStepType = null;
+        const inline = line.replace(/^(?:cool\s*down|שחרור)\s*[:\-]?\s*/i, '').trim();
+        if (inline) {
+          const cd = parseStepContent('cooldown', inline);
+          if (cd) {
+            cooldown = { enabled: true, mode: cd.mode, durationSec: cd.mode === 'lap' ? 600 : cd.durationSec };
+            matched.cooldown = true;
+          }
         }
+        continue;
       }
-    }
 
-    const warmupMatch = text.match(/Warm\s*Up\s*\n?\s*([^\n]{1,40})/i) || text.match(/חימום\s*\n?\s*([^\n]{1,40})/i);
-    if (warmupMatch) {
-      const line = warmupMatch[1];
-      if (isLapText(line)) {
-        warmupLap = true;
-        matched.warmup = true;
-      } else {
-        const tok = extractTimeToken(line);
-        if (tok && tok.seconds >= 30 && tok.seconds <= 7200) {
-          warmupSec = tok.seconds;
+      if (/^repeat\b/i.test(line) || /^(\d{1,2})\s*(?:times|חזרות)\b/i.test(line)) {
+        section = 'repeat';
+        pendingStepType = null;
+        const rm = line.match(/(\d{1,2})\s*(?:times|time|x|חזרות)?/i);
+        if (rm) {
+          const n = parseInt(rm[1], 10);
+          if (n >= 1 && n <= 50) {
+            repeats = n;
+            matched.repeats = true;
+            awaitingRepeatCount = false;
+            continue;
+          }
+        }
+        awaitingRepeatCount = true;
+        continue;
+      }
+
+      if (section === 'warmup' && !matched.warmup) {
+        const wu = parseStepContent('warmup', line);
+        if (wu) {
+          warmup = { enabled: true, mode: wu.mode, durationSec: wu.mode === 'lap' ? 600 : wu.durationSec };
           matched.warmup = true;
         }
+        continue;
       }
-    }
 
-    const cooldownMatch = text.match(/Cool\s*Down\s*\n?\s*([^\n]{1,40})/i) || text.match(/שחרור\s*\n?\s*([^\n]{1,40})/i);
-    if (cooldownMatch) {
-      const line = cooldownMatch[1];
-      if (isLapText(line)) {
-        cooldownLap = true;
-        matched.cooldown = true;
-      } else {
-        const tok = extractTimeToken(line);
-        if (tok && tok.seconds >= 30 && tok.seconds <= 7200) {
-          cooldownSec = tok.seconds;
+      if (section === 'cooldown' && !matched.cooldown) {
+        const cd = parseStepContent('cooldown', line);
+        if (cd) {
+          cooldown = { enabled: true, mode: cd.mode, durationSec: cd.mode === 'lap' ? 600 : cd.durationSec };
           matched.cooldown = true;
+        }
+        continue;
+      }
+
+      if (section === 'repeat') {
+        if (awaitingRepeatCount) {
+          const rm = line.match(/(\d{1,2})\s*(?:times|time|x|חזרות)?/i);
+          if (rm) {
+            const n = parseInt(rm[1], 10);
+            if (n >= 1 && n <= 50) {
+              repeats = n;
+              matched.repeats = true;
+              awaitingRepeatCount = false;
+              continue;
+            }
+          }
+          awaitingRepeatCount = false;
+        }
+
+        const hdr = detectStepHeader(line);
+        if (hdr) {
+          if (hdr.rest) {
+            const parsed = parseStepContent(hdr.type, hdr.rest);
+            if (parsed) {
+              steps.push(parsed);
+              matched.steps = true;
+              pendingStepType = null;
+            } else {
+              pendingStepType = hdr.type;
+            }
+          } else {
+            pendingStepType = hdr.type;
+          }
+          continue;
+        }
+
+        if (pendingStepType) {
+          const parsed = parseStepContent(pendingStepType, line);
+          if (parsed) {
+            steps.push(parsed);
+            matched.steps = true;
+            pendingStepType = null;
+          }
+          continue;
+        }
+
+        // Unlabeled time line inside repeat (rare OCR miss on "Run"/"Recover"): infer run unless after last run
+        const fallback = parseStepContent('run', line);
+        if (fallback && /\d:\d{2}/.test(line)) {
+          steps.push(fallback);
+          matched.steps = true;
         }
       }
     }
 
-    // --- 2. Extract shorthand name/pattern like "5 * (7' HP, 1:30' recover)" ---
-    const shorthandParen = text.match(/(\d{1,2})\s*[\*xX]\s*\(\s*([^,)]+?)\s*,\s*([^)]+?)\s*\)/);
-    if (shorthandParen) {
-      explicitName = shorthandParen[0].replace(/\s+/g, ' ').trim();
-      const sRep = parseInt(shorthandParen[1], 10);
-      const sRun = extractTimeToken(shorthandParen[2]);
-      const sRest = extractTimeToken(shorthandParen[3]);
+    // --- 2. Shorthand fallback if structured steps were missing ---
+    if (!matched.steps || !matched.repeats) {
+      const fullText = lines.join('\n');
 
-      if (!matched.repeats && sRep >= 1 && sRep <= 50) {
-        repeats = sRep;
-        matched.repeats = true;
-      }
-      if (!matched.run && sRun && sRun.seconds >= 10 && sRun.seconds <= 10800) {
-        runSec = sRun.seconds;
-        matched.run = true;
-      }
-      if (!runLabel && sRun && sRun.label) {
-        runLabel = sRun.label;
-      }
-      if (!matched.rest && sRest && sRest.seconds >= 5 && sRest.seconds <= 3600) {
-        restSec = sRest.seconds;
-        matched.rest = true;
-      }
-    } else {
-      const shorthandFlat = text.match(/(\d{1,2})\s*[\*xX]\s*(\d{1,2}(?:[:.]\d{2}|m\d{1,2}s?|[ms']?))\s*(?:[\/,\-]|\s+)(?:\s*(?:rest|recover|recovery)\s*)?(\d{1,2}(?:[:.]\d{2}|m\d{1,2}s?|[ms']))/i);
-      if (shorthandFlat) {
-        const sRep = parseInt(shorthandFlat[1], 10);
-        const sRun = extractTimeToken(shorthandFlat[2]);
-        const sRest = extractTimeToken(shorthandFlat[3]);
+      // Case A: "5 * (7' HP, 1:30' recover)" or "3 * (5', 5', 5', 2')"
+      const parenMatch = fullText.match(/(\d{1,2})\s*[\*xX]\s*\(([^)]+)\)/);
+      // Case B: "3* 5',5',5'" (no parentheses, comma-separated)
+      const csvMatch = !parenMatch
+        ? fullText.match(/(\d{1,2})\s*[\*xX]\s*(\d{1,2}(?:[:.]\d{2}|['m])?(?:\s*,\s*\d{1,2}(?:[:.]\d{2}|['m])?)+)/)
+        : null;
+      // Case C: "5x 7m 1m30s" (space/slash separated pair)
+      const flatMatch = !parenMatch && !csvMatch
+        ? fullText.match(/(\d{1,2})\s*[\*xX]\s*(\d{1,2}(?:[:.]\d{2}|m\d{1,2}s?|[ms']?))\s*(?:[\/,\-]|\s+)(?:\s*(?:rest|recover|recovery)\s*)?(\d{1,2}(?:[:.]\d{2}|m\d{1,2}s?|[ms']))/i)
+        : null;
+
+      if (parenMatch || csvMatch) {
+        const match = parenMatch || csvMatch;
+        const sRep = parseInt(match[1], 10);
         if (!matched.repeats && sRep >= 1 && sRep <= 50) {
           repeats = sRep;
           matched.repeats = true;
         }
-        if (!matched.run && sRun && sRun.seconds >= 10 && sRun.seconds <= 10800) {
-          runSec = sRun.seconds;
-          matched.run = true;
+        if (!matched.steps) {
+          const parts = match[2].split(',').map(p => p.trim()).filter(Boolean);
+          const parsedParts = parts.map((part, idx) => {
+            const isRec = /recover|recovery|rest/i.test(part) || (parts.length === 2 && idx === 1);
+            const tok = extractTimeToken(part);
+            if (!tok) return null;
+            return {
+              type: isRec ? 'recover' : 'run',
+              mode: 'time',
+              durationSec: tok.seconds,
+              label: isRec ? '' : (tok.label || '')
+            };
+          }).filter(Boolean);
+
+          if (parsedParts.length > 0) {
+            steps = parsedParts;
+            matched.steps = true;
+          }
         }
-        if (!matched.rest && sRest && sRest.seconds >= 5 && sRest.seconds <= 3600) {
-          restSec = sRest.seconds;
-          matched.rest = true;
+      } else if (flatMatch) {
+        const sRep = parseInt(flatMatch[1], 10);
+        if (!matched.repeats && sRep >= 1 && sRep <= 50) {
+          repeats = sRep;
+          matched.repeats = true;
+        }
+        if (!matched.steps) {
+          const sRun = extractTimeToken(flatMatch[2]);
+          const sRest = extractTimeToken(flatMatch[3]);
+          if (sRun) steps.push({ type: 'run', mode: 'time', durationSec: sRun.seconds, label: sRun.label || '' });
+          if (sRest) steps.push({ type: 'recover', mode: 'time', durationSec: sRest.seconds, label: '' });
+          if (steps.length > 0) matched.steps = true;
         }
       }
     }
 
-    // --- 3. Safe fallbacks + warnings ---
+    // --- 3. Safe fallbacks + explicit warnings ---
     if (!matched.repeats) {
-      repeats = 4;
-      warnings.push('מספר חזרות לא זוהה בבירור — הוזן 4 כברירת מחדל. נא לבדוק.');
+      repeats = 3;
+      warnings.push('מספר חזרות לא זוהה בבירור — הוזן 3 כברירת מחדל. נא לבדוק.');
     }
-    if (!matched.run || runSec === null) {
-      runSec = 420;
-      if (!runLap) warnings.push('זמן הריצה לא זוהה בבירור — נא להזין ידנית.');
-    }
-    if (!matched.rest || restSec === null) {
-      restSec = 90;
-      if (!restLap) warnings.push('זמן המנוחה לא זוהה בבירור — נא לבדוק/להזין ידנית.');
-    }
-    if (warmupSec === null) {
-      warmupSec = 600; // placeholder duration for Lap or default 10:00
-    }
-    if (cooldownSec === null) {
-      cooldownSec = 600; // placeholder duration for Lap or default 10:00
+    if (!matched.steps || steps.length === 0) {
+      steps = [
+        { type: 'run', mode: 'time', durationSec: 300, label: '' },
+        { type: 'recover', mode: 'time', durationSec: 90, label: '' }
+      ];
+      warnings.push('שלבי הסט העיקרי לא זוהו בבירור — נא לערוך ידנית.');
     }
 
     const workout = {
       name: '',
+      warmup,
       repeats,
-      runSec,
-      restSec,
-      warmupSec,
-      cooldownSec,
-      restType: 'recovery',
-      runLabel,
-      warmupLap,
-      runLap,
-      restLap,
-      cooldownLap
+      steps,
+      cooldown
     };
-    workout.name = buildWorkoutName(workout) || explicitName;
+    workout.name = headerName || buildWorkoutName(workout);
 
     return {
       workout,
       matched,
-      warnings,
-      detectedWarmupLap: warmupLap,
-      detectedCooldownLap: cooldownLap
+      warnings
     };
   }
 
   function buildWorkoutName(w) {
-    const labelPart = w.runLabel ? ` ${w.runLabel}` : '';
-    const runDisp = w.runLap ? 'Lap' : secondsToDisplay(w.runSec);
-    if (w.restLap) {
-      return `${w.repeats} * (${runDisp}${labelPart}, Lap)`;
-    }
-    if (w.restSec > 0) {
-      return `${w.repeats} * (${runDisp}${labelPart}, ${secondsToDisplay(w.restSec)})`;
-    }
-    return `${w.repeats} * ${runDisp}${labelPart}`;
+    const parts = (w.steps || []).map(s => {
+      const dur = s.mode === 'lap' ? 'Lap' : secondsToDisplay(s.durationSec);
+      const lbl = s.label ? ` ${s.label}` : '';
+      return `${dur}${lbl}`;
+    });
+    if (parts.length === 0) return `${w.repeats}x`;
+    return `${w.repeats} * (${parts.join(', ')})`;
   }
 
   /**
-   * Build Intervals.icu workout description text with per-step `press lap` support.
-   *
+   * Decide whether a label is safe to put inline before duration in Intervals.icu syntax.
+   * Anything with digits (like "10k", "+15", "-15") can collide with distance/power/duration parsing.
+   */
+  function isInlineSafeLabel(label) {
+    if (!label) return false;
+    return !/\d/.test(label) && /^[A-Za-z][A-Za-z\s\-/]{0,16}$/.test(label.trim());
+  }
+
+  function stepIntensity(type) {
+    if (type === 'recover') return 'recovery';
+    if (type === 'rest') return 'rest';
+    return 'interval';
+  }
+
+  function stepKeyword(type) {
+    if (type === 'recover') return 'Recover';
+    if (type === 'rest') return 'Rest';
+    return 'Run';
+  }
+
+  /**
+   * Build Intervals.icu workout description text supporting multi-step repeats and per-step `press lap`.
    * Rules enforced:
    * 1. EVERY step keeps an explicit integer duration (Intervals.icu requires it even with `press lap`).
-   * 2. Warmup and Cooldown headers are standalone lines (no leading hyphen).
-   * 3. Blank lines separate Warmup, Main set repeat block, and Cooldown.
-   * 4. Explicit intensity= tags (warmup, interval, recovery/rest, cooldown).
+   * 2. Labels containing digits (like "+15", "10k pace", "-15") go in top plain-text notes so they
+   *    can NEVER be misparsed as distance ("10km") or power/duration tokens.
+   * 3. Warmup / Cooldown headers stand alone on their line (no leading hyphen).
+   * 4. Blank lines separate Warmup, Main set repeat block, and Cooldown.
+   * 5. Explicit intensity= tags on every step for Amazfit/Zepp reliability.
    */
   function buildIntervalsDescription(workout) {
     const lines = [];
-    const legacyLap = Boolean(workout.usePressLap);
-    const warmupLap = workout.warmupLap !== undefined ? Boolean(workout.warmupLap) : legacyLap;
-    const cooldownLap = workout.cooldownLap !== undefined ? Boolean(workout.cooldownLap) : legacyLap;
-    const runLap = Boolean(workout.runLap);
-    const restLap = Boolean(workout.restLap);
+    const noteItems = [];
 
-    const warmupSec = Math.max(0, Math.round(Number(workout.warmupSec) || 0));
-    const cooldownSec = Math.max(0, Math.round(Number(workout.cooldownSec) || 0));
-    const repeats = Math.max(1, Math.round(Number(workout.repeats) || 1));
-    const runSec = Math.max(1, Math.round(Number(workout.runSec) || 60));
-    const restSec = Math.max(0, Math.round(Number(workout.restSec) || 0));
-    const restType = workout.restType === 'rest' ? 'rest' : 'recovery';
-    const restLabel = restType === 'rest' ? 'Rest' : 'Recover';
-    const runText = workout.runLabel ? `Run ${workout.runLabel}` : 'Run';
+    const steps = Array.isArray(workout.steps) ? workout.steps : [];
+    steps.forEach((s, idx) => {
+      if (s.label && !isInlineSafeLabel(s.label)) {
+        noteItems.push(`${idx + 1}) ${s.label}`);
+      }
+    });
 
-    if (warmupSec > 0 || warmupLap) {
-      const wuDur = warmupSec > 0 ? warmupSec : 600;
-      lines.push('Warmup');
-      lines.push(`- ${secondsToIntervalsDuration(wuDur)}${warmupLap ? ' press lap' : ''} intensity=warmup`);
+    if (noteItems.length > 0) {
+      lines.push(`Notes: ${noteItems.join(' | ')}`);
       lines.push('');
     }
 
-    lines.push(`Main set ${repeats}x`);
-    lines.push(`- ${runText} ${secondsToIntervalsDuration(runSec)}${runLap ? ' press lap' : ''} intensity=interval`);
-    if (restSec > 0 || restLap) {
-      const rDur = restSec > 0 ? restSec : 60;
-      lines.push(`- ${restLabel} ${secondsToIntervalsDuration(rDur)}${restLap ? ' press lap' : ''} intensity=${restType}`);
+    if (workout.warmup && workout.warmup.enabled) {
+      const dur = workout.warmup.durationSec > 0 ? workout.warmup.durationSec : 600;
+      const lap = workout.warmup.mode === 'lap' ? ' press lap' : '';
+      lines.push('Warmup');
+      lines.push(`- ${secondsToIntervalsDuration(dur)}${lap} intensity=warmup`);
+      lines.push('');
     }
 
-    if (cooldownSec > 0 || cooldownLap) {
-      const cdDur = cooldownSec > 0 ? cooldownSec : 600;
+    const repeats = Math.max(1, Math.round(Number(workout.repeats) || 1));
+    lines.push(`Main set ${repeats}x`);
+
+    for (const s of steps) {
+      const dur = s.durationSec > 0 ? s.durationSec : 60;
+      const lap = s.mode === 'lap' ? ' press lap' : '';
+      const kw = stepKeyword(s.type);
+      const safeLbl = isInlineSafeLabel(s.label) ? ` ${s.label.trim()}` : '';
+      const intensity = stepIntensity(s.type);
+      lines.push(`- ${kw}${safeLbl} ${secondsToIntervalsDuration(dur)}${lap} intensity=${intensity}`);
+    }
+
+    if (workout.cooldown && workout.cooldown.enabled) {
+      const dur = workout.cooldown.durationSec > 0 ? workout.cooldown.durationSec : 600;
+      const lap = workout.cooldown.mode === 'lap' ? ' press lap' : '';
       lines.push('');
       lines.push('Cooldown');
-      lines.push(`- ${secondsToIntervalsDuration(cdDur)}${cooldownLap ? ' press lap' : ''} intensity=cooldown`);
+      lines.push(`- ${secondsToIntervalsDuration(dur)}${lap} intensity=cooldown`);
     }
 
     return lines.join('\n');
   }
 
   function calcTotalDurationSec(workout) {
-    const warmupSec = workout.warmupLap
-      ? Math.max(0, Math.round(Number(workout.warmupSec) || 600))
-      : Math.max(0, Math.round(Number(workout.warmupSec) || 0));
-    const cooldownSec = workout.cooldownLap
-      ? Math.max(0, Math.round(Number(workout.cooldownSec) || 600))
-      : Math.max(0, Math.round(Number(workout.cooldownSec) || 0));
-    const repeats = Math.max(1, Math.round(Number(workout.repeats) || 1));
-    const runSec = Math.max(0, Math.round(Number(workout.runSec) || 0));
-    const restSec = workout.restLap
-      ? Math.max(0, Math.round(Number(workout.restSec) || 60))
-      : Math.max(0, Math.round(Number(workout.restSec) || 0));
-    return warmupSec + repeats * (runSec + restSec) + cooldownSec;
+    const wu = (workout.warmup && workout.warmup.enabled) ? (workout.warmup.durationSec || 600) : 0;
+    const cd = (workout.cooldown && workout.cooldown.enabled) ? (workout.cooldown.durationSec || 600) : 0;
+    const rep = Math.max(1, Math.round(Number(workout.repeats) || 1));
+    const inner = (workout.steps || []).reduce((sum, s) => sum + (s.durationSec || 0), 0);
+    return wu + rep * inner + cd;
   }
 
   function hasLapFlag(step) {
     return Boolean(step && (step.press_lap || step.pressLap));
   }
 
-  /**
-   * Verify the parsed `workout_doc` returned by Intervals.icu POST /events against what we intended to send.
-   */
   function verifyWorkoutDoc(workoutDoc, expected) {
     const issues = [];
     const summary = [];
@@ -462,12 +601,11 @@
       };
     }
 
-    const expectWarmup = expected.warmupSec > 0 || Boolean(expected.warmupLap);
-    const expectCooldown = expected.cooldownSec > 0 || Boolean(expected.cooldownLap);
-    const expectRest = expected.restSec > 0 || Boolean(expected.restLap);
-    const expWuSec = expected.warmupSec > 0 ? expected.warmupSec : 600;
-    const expCdSec = expected.cooldownSec > 0 ? expected.cooldownSec : 600;
-    const expRestSec = expected.restSec > 0 ? expected.restSec : 60;
+    const expWu = Boolean(expected.warmup && expected.warmup.enabled);
+    const expCd = Boolean(expected.cooldown && expected.cooldown.enabled);
+    const expWuSec = expWu ? (expected.warmup.durationSec || 600) : 0;
+    const expCdSec = expCd ? (expected.cooldown.durationSec || 600) : 0;
+    const expSteps = Array.isArray(expected.steps) ? expected.steps : [];
 
     let foundWarmup = false;
     let foundCooldown = false;
@@ -484,16 +622,16 @@
         summary.push(`🔁 ${step.reps}x: ${inner}`);
       } else if (step.warmup || step.intensity === 'warmup') {
         foundWarmup = true;
-        const lapTag = hasLapFlag(step) || expected.warmupLap ? ' · Lap' : '';
+        const lapTag = hasLapFlag(step) || (expWu && expected.warmup.mode === 'lap') ? ' · Lap' : '';
         summary.push(`🔥 חימום: ${secondsToDisplay(step.duration || 0)}${lapTag}`);
-        if (expectWarmup && Math.abs((step.duration || 0) - expWuSec) > 1) {
+        if (expWu && Math.abs((step.duration || 0) - expWuSec) > 1) {
           issues.push(`משך החימום שחזר (${secondsToDisplay(step.duration || 0)}) שונה מהמצופה (${secondsToDisplay(expWuSec)}).`);
         }
       } else if (step.cooldown || step.intensity === 'cooldown') {
         foundCooldown = true;
-        const lapTag = hasLapFlag(step) || expected.cooldownLap ? ' · Lap' : '';
+        const lapTag = hasLapFlag(step) || (expCd && expected.cooldown.mode === 'lap') ? ' · Lap' : '';
         summary.push(`🧊 שחרור: ${secondsToDisplay(step.duration || 0)}${lapTag}`);
-        if (expectCooldown && Math.abs((step.duration || 0) - expCdSec) > 1) {
+        if (expCd && Math.abs((step.duration || 0) - expCdSec) > 1) {
           issues.push(`משך השחרור שחזר (${secondsToDisplay(step.duration || 0)}) שונה מהמצופה (${secondsToDisplay(expCdSec)}).`);
         }
       } else {
@@ -501,28 +639,25 @@
       }
     }
 
-    if (expectWarmup && !foundWarmup) {
-      issues.push('החימום חסר בתשובת Intervals.icu!');
-    }
-    if (expectCooldown && !foundCooldown) {
-      issues.push('השחרור חסר בתשובת Intervals.icu!');
-    }
+    if (expWu && !foundWarmup) issues.push('החימום חסר בתשובת Intervals.icu!');
+    if (expCd && !foundCooldown) issues.push('השחרור חסר בתשובת Intervals.icu!');
+
     if (!foundRepeat) {
       issues.push('בלוק החזרות (Repeat) חסר בתשובת Intervals.icu!');
     } else {
       if (foundRepeat.reps !== expected.repeats) {
         issues.push(`מספר החזרות שחזר (${foundRepeat.reps}) שונה מהמצופה (${expected.repeats}).`);
       }
-      const workStep = foundRepeat.steps[0];
-      const restStep = foundRepeat.steps[1];
-      if (!workStep || Math.abs((workStep.duration || 0) - expected.runSec) > 1) {
-        issues.push(`זמן הריצה שחזר (${workStep ? secondsToDisplay(workStep.duration) : 'חסר'}) שונה מהמצופה (${secondsToDisplay(expected.runSec)}).`);
+      if (foundRepeat.steps.length !== expSteps.length) {
+        issues.push(`מספר השלבים בתוך החזרה שחזר (${foundRepeat.steps.length}) שונה מהמצופה (${expSteps.length}).`);
       }
-      if (expectRest) {
-        if (!restStep) {
-          issues.push('שלב המנוחה/התאוששות חסר בתשובת Intervals.icu!');
-        } else if (Math.abs((restStep.duration || 0) - expRestSec) > 1) {
-          issues.push(`זמן המנוחה שחזר (${secondsToDisplay(restStep.duration)}) שונה מהמצופה (${secondsToDisplay(expRestSec)}).`);
+      const checkCount = Math.min(foundRepeat.steps.length, expSteps.length);
+      for (let i = 0; i < checkCount; i++) {
+        const got = foundRepeat.steps[i];
+        const exp = expSteps[i];
+        const expSec = exp.durationSec || 60;
+        if (Math.abs((got.duration || 0) - expSec) > 1) {
+          issues.push(`שלב ${i + 1}: חזר ${secondsToDisplay(got.duration || 0)} במקום ${secondsToDisplay(expSec)}.`);
         }
       }
     }

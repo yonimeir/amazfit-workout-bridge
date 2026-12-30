@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Workout Bridge | Amazfit</title>
 
-  <!-- PWA Meta Tags -->
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#0d1321">
   <meta name="mobile-web-app-capable" content="yes">
@@ -14,12 +13,10 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
   <link rel="apple-touch-icon" href="/icon-192.png">
 
-  <!-- Tailwind & Libraries -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="/workout-parser.js"></script>
 
-  <!-- Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -91,8 +88,8 @@
     .input-field:focus { outline: none; border-color: var(--accent-run); }
 
     .stepper-btn {
-      width: 40px;
-      height: 40px;
+      width: 38px;
+      height: 38px;
       border-radius: 10px;
       background-color: var(--bg-canvas);
       border: 1px solid var(--border-hairline);
@@ -110,17 +107,32 @@
       background-color: oklch(0.68 0.16 235 / 0.2);
     }
 
+    .icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 110ms var(--ease-ui), opacity 110ms var(--ease-ui);
+    }
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
     .seg-group {
       display: inline-flex;
       padding: 2px;
-      border-radius: 10px;
+      border-radius: 9px;
       background-color: var(--bg-canvas);
       border: 1px solid var(--border-hairline);
       gap: 2px;
     }
     .seg-btn {
-      padding: 4px 10px;
-      border-radius: 7px;
+      padding: 3px 9px;
+      border-radius: 6px;
       font-size: 11px;
       font-weight: 500;
       color: var(--text-secondary);
@@ -174,7 +186,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .btn-ui, .stepper-btn, .seg-btn, .chip-btn { transition: none; }
+      .btn-ui, .stepper-btn, .icon-btn, .seg-btn, .chip-btn { transition: none; }
     }
   </style>
 </head>
@@ -192,9 +204,9 @@
       <div>
         <h1 class="font-display text-base font-bold tracking-tight flex items-center gap-2">
           Workout Bridge
-          <span class="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded surface-elevated" style="color: var(--accent-run);">v3</span>
+          <span class="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded surface-elevated" style="color: var(--accent-run);">v4</span>
         </h1>
-        <p class="text-[11px]" style="color: var(--text-secondary);">עריכה מהירה, Lap Press וסנכרון מאומת</p>
+        <p class="text-[11px]" style="color: var(--text-secondary);">אימוני ריבוי-שלבים, Lap Press וסנכרון מאומת</p>
       </div>
     </div>
     <button onclick="toggleSettingsModal()" class="btn-ui p-2.5 rounded-xl surface-elevated" aria-label="הגדרות" title="הגדרות">
@@ -243,7 +255,7 @@
           </div>
           <div class="flex-1 min-w-0">
             <span class="text-xs font-semibold block">העלה צילום מסך או שתף מוואטסאפ</span>
-            <span class="text-[11px] block truncate" style="color: var(--text-muted);">מזהה אוטומטית Lap Press, דקות ושניות (1:30)</span>
+            <span class="text-[11px] block truncate" style="color: var(--text-muted);">תומך גם ב-Preview וגם ב-Edit עם ריבוי שלבים</span>
           </div>
         </label>
 
@@ -257,7 +269,7 @@
       </div>
 
       <div id="tabText" class="hidden flex flex-col gap-2">
-        <textarea id="textWorkoutInput" rows="2" placeholder="5 * (7' HP, 1:30' recover)" class="input-field w-full p-2.5 rounded-xl text-xs font-mono" style="direction: ltr; text-align: left;"></textarea>
+        <textarea id="textWorkoutInput" rows="2" placeholder="3* 5',5',5' או 5 * (7' HP, 1:30' recover)" class="input-field w-full p-2.5 rounded-xl text-xs font-mono" style="direction: ltr; text-align: left;"></textarea>
         <button type="button" onclick="parseTextInput()" class="btn-ui w-full py-2 surface-elevated rounded-xl text-xs font-semibold">פענח טקסט</button>
       </div>
 
@@ -265,7 +277,7 @@
 
       <details id="rawOcrDetails" class="hidden text-[11px]">
         <summary class="cursor-pointer select-none py-0.5" style="color: var(--text-muted);">טקסט גולמי שנקרא מהתמונה</summary>
-        <pre id="rawOcrText" class="mono-preview p-2.5 rounded-xl mt-1 text-[10px] overflow-x-auto max-h-32 whitespace-pre-wrap"></pre>
+        <pre id="rawOcrText" class="mono-preview p-2.5 rounded-xl mt-1 text-[10px] overflow-x-auto max-h-36 whitespace-pre-wrap"></pre>
       </details>
     </section>
 
@@ -285,7 +297,7 @@
       <div class="flex flex-col gap-1.5">
         <div class="flex items-center justify-between text-[11px]">
           <span class="font-semibold" style="color: var(--text-secondary);">מבנה האימון</span>
-          <span id="txtTotalDuration" class="font-display font-semibold tabular" style="color: var(--accent-run);">~ 1:02:30</span>
+          <span id="txtTotalDuration" class="font-display font-semibold tabular" style="color: var(--accent-run);">~ 1:11:00</span>
         </div>
         <div id="visualChart" class="flex items-end gap-1 h-14 p-2 rounded-xl overflow-x-auto" style="background: oklch(0.125 0.02 248); border: 1px solid var(--border-hairline); direction: ltr;"></div>
         <div class="flex items-center gap-3 text-[10px] flex-wrap" style="color: var(--text-muted);">
@@ -298,7 +310,7 @@
       </div>
     </section>
 
-    <!-- Step 1: Warmup Editor -->
+    <!-- Warmup Card -->
     <section class="p-3.5 rounded-2xl surface-card flex flex-col gap-2.5">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
@@ -306,34 +318,32 @@
           <span class="text-xs font-bold">חימום</span>
         </div>
         <div class="seg-group" role="group" aria-label="סוג חימום">
-          <button id="wuModeOff" type="button" onclick="setStepMode('warmup','off')" class="seg-btn">ללא</button>
-          <button id="wuModeTime" type="button" onclick="setStepMode('warmup','time')" class="seg-btn">זמן</button>
-          <button id="wuModeLap" type="button" onclick="setStepMode('warmup','lap')" class="seg-btn">Lap</button>
+          <button id="wuModeOff" type="button" onclick="setEdgeMode('warmup','off')" class="seg-btn">ללא</button>
+          <button id="wuModeTime" type="button" onclick="setEdgeMode('warmup','time')" class="seg-btn">זמן</button>
+          <button id="wuModeLap" type="button" onclick="setEdgeMode('warmup','lap')" class="seg-btn">Lap</button>
         </div>
       </div>
 
       <div id="wuControls" class="flex flex-col gap-2">
-        <div id="wuLapNote" class="hidden px-2.5 py-1.5 rounded-lg text-[11px] flex items-center gap-2" style="background: oklch(0.78 0.13 78 / 0.12); border: 1px solid oklch(0.78 0.13 78 / 0.30); color: oklch(0.92 0.08 82);">
-          <span class="font-semibold">לחיצת Lap</span>
-          <span class="text-[10px]" style="color: var(--text-secondary);">ממתין ללחיצה · למטה זמן גיבוי ל-Intervals.icu</span>
+        <div id="wuLapNote" class="hidden px-2.5 py-1.5 rounded-lg text-[11px]" style="background: oklch(0.78 0.13 78 / 0.12); border: 1px solid oklch(0.78 0.13 78 / 0.30); color: oklch(0.92 0.08 82);">
+          לחיצת Lap · למטה זמן גיבוי ל-Intervals.icu
         </div>
-        <div class="flex items-center justify-between gap-2">
-          <button type="button" class="stepper-btn" onclick="nudgeDuration('warmup', -60)" aria-label="הפחת דקה">−</button>
-          <input id="inputWarmup" type="text" inputmode="numeric" dir="ltr" class="input-field flex-1 h-10 rounded-xl text-center font-display font-bold text-base tabular" oninput="syncDurationLive('warmup')" onblur="normalizeDurationField('warmup')">
-          <button type="button" class="stepper-btn" onclick="nudgeDuration('warmup', 60)" aria-label="הוסף דקה">+</button>
+        <div class="flex items-center gap-2">
+          <button type="button" class="stepper-btn" onclick="nudgeEdge('warmup', -60)" aria-label="הפחת דקה">−</button>
+          <input id="inputWarmup" type="text" inputmode="numeric" dir="ltr" class="input-field flex-1 h-9 rounded-xl text-center font-display font-bold text-sm tabular" oninput="syncEdgeLive('warmup')" onblur="normalizeEdge('warmup')">
+          <button type="button" class="stepper-btn" onclick="nudgeEdge('warmup', 60)" aria-label="הוסף דקה">+</button>
         </div>
         <div class="flex items-center gap-1.5 flex-wrap" id="wuChips">
-          <button type="button" data-val="300" onclick="pickDuration('warmup',300)" class="chip-btn px-2.5 py-1 rounded-lg text-[11px] tabular">5:00</button>
-          <button type="button" data-val="600" onclick="pickDuration('warmup',600)" class="chip-btn px-2.5 py-1 rounded-lg text-[11px] tabular">10:00</button>
-          <button type="button" data-val="900" onclick="pickDuration('warmup',900)" class="chip-btn px-2.5 py-1 rounded-lg text-[11px] tabular">15:00</button>
-          <button type="button" data-val="1200" onclick="pickDuration('warmup',1200)" class="chip-btn px-2.5 py-1 rounded-lg text-[11px] tabular">20:00</button>
+          <button type="button" data-val="300" onclick="pickEdge('warmup',300)" class="chip-btn px-2 py-0.5 rounded-lg text-[10px] tabular">5:00</button>
+          <button type="button" data-val="600" onclick="pickEdge('warmup',600)" class="chip-btn px-2 py-0.5 rounded-lg text-[10px] tabular">10:00</button>
+          <button type="button" data-val="900" onclick="pickEdge('warmup',900)" class="chip-btn px-2 py-0.5 rounded-lg text-[10px] tabular">15:00</button>
+          <button type="button" data-val="1200" onclick="pickEdge('warmup',1200)" class="chip-btn px-2 py-0.5 rounded-lg text-[10px] tabular">20:00</button>
         </div>
       </div>
     </section>
 
-    <!-- Step 2: Main Repeat Set Editor -->
+    <!-- Multi-step Repeat Block Card -->
     <section class="p-3.5 rounded-2xl surface-card flex flex-col gap-3" style="border-color: oklch(0.68 0.16 235 / 0.32);">
-      <!-- Repeats row -->
       <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: var(--accent-run);"></span>
@@ -341,80 +351,26 @@
         </div>
         <div class="flex items-center gap-1.5">
           <button type="button" class="stepper-btn" onclick="nudgeRepeats(-1)" aria-label="הפחת חזרה">−</button>
-          <input id="inputRepeats" type="number" min="1" max="50" inputmode="numeric" class="input-field w-14 h-10 rounded-xl text-center font-display font-bold text-base tabular" oninput="syncRepeats()">
+          <input id="inputRepeats" type="number" min="1" max="50" inputmode="numeric" class="input-field w-12 h-9 rounded-xl text-center font-display font-bold text-sm tabular" oninput="syncRepeats()">
           <button type="button" class="stepper-btn" onclick="nudgeRepeats(1)" aria-label="הוסף חזרה">+</button>
         </div>
       </div>
 
-      <!-- Run sub-step -->
-      <div class="flex flex-col gap-2">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold" style="color: var(--text-primary);">ריצה</span>
-          <div class="seg-group" role="group" aria-label="סוג ריצה">
-            <button id="runModeTime" type="button" onclick="setStepMode('run','time')" class="seg-btn">זמן</button>
-            <button id="runModeLap" type="button" onclick="setStepMode('run','lap')" class="seg-btn">Lap</button>
-          </div>
-        </div>
-        <div id="runLapNote" class="hidden px-2.5 py-1.5 rounded-lg text-[11px]" style="background: oklch(0.78 0.13 78 / 0.12); border: 1px solid oklch(0.78 0.13 78 / 0.30); color: oklch(0.92 0.08 82);">
-          ריצה בלחיצת Lap · למטה זמן גיבוי ל-Intervals.icu
-        </div>
-        <div class="flex items-center justify-between gap-2">
-          <button type="button" class="stepper-btn" onclick="nudgeDuration('run', -30)" aria-label="הפחת 30 שניות">−</button>
-          <input id="inputRun" type="text" inputmode="numeric" dir="ltr" class="input-field flex-1 h-10 rounded-xl text-center font-display font-bold text-base tabular" oninput="syncDurationLive('run')" onblur="normalizeDurationField('run')">
-          <button type="button" class="stepper-btn" onclick="nudgeDuration('run', 30)" aria-label="הוסף 30 שניות">+</button>
-        </div>
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-1" id="runChips">
-            <button type="button" data-val="180" onclick="pickDuration('run',180)" class="chip-btn px-2 py-1 rounded-lg text-[10px] tabular">3:00</button>
-            <button type="button" data-val="300" onclick="pickDuration('run',300)" class="chip-btn px-2 py-1 rounded-lg text-[10px] tabular">5:00</button>
-            <button type="button" data-val="420" onclick="pickDuration('run',420)" class="chip-btn px-2 py-1 rounded-lg text-[10px] tabular">7:00</button>
-            <button type="button" data-val="600" onclick="pickDuration('run',600)" class="chip-btn px-2 py-1 rounded-lg text-[10px] tabular">10:00</button>
-          </div>
-          <input id="inputRunLabel" type="text" placeholder="הערה (HP)" class="input-field w-24 px-2 py-1 rounded-lg text-[11px]" oninput="syncRunLabel()">
-        </div>
-      </div>
+      <!-- Dynamic Steps List -->
+      <div id="stepsList" class="flex flex-col gap-2.5"></div>
 
-      <!-- Rest/Recover sub-step -->
-      <div class="pt-2.5 border-t border-white/10 flex flex-col gap-2">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full shrink-0" style="background: var(--accent-rest);"></span>
-            <span class="text-xs font-semibold">בין לבין</span>
-          </div>
-          <div class="seg-group" role="group" aria-label="סוג מנוחה">
-            <button id="restModeOff" type="button" onclick="setStepMode('rest','off')" class="seg-btn">ללא</button>
-            <button id="restModeTime" type="button" onclick="setStepMode('rest','time')" class="seg-btn">זמן</button>
-            <button id="restModeLap" type="button" onclick="setStepMode('rest','lap')" class="seg-btn">Lap</button>
-          </div>
-        </div>
-
-        <div id="restControls" class="flex flex-col gap-2">
-          <div id="restLapNote" class="hidden px-2.5 py-1.5 rounded-lg text-[11px]" style="background: oklch(0.78 0.13 78 / 0.12); border: 1px solid oklch(0.78 0.13 78 / 0.30); color: oklch(0.92 0.08 82);">
-            מנוחה בלחיצת Lap · למטה זמן גיבוי ל-Intervals.icu
-          </div>
-          <div class="flex items-center justify-between gap-2">
-            <button type="button" class="stepper-btn" onclick="nudgeDuration('rest', -15)" aria-label="הפחת 15 שניות">−</button>
-            <input id="inputRest" type="text" inputmode="numeric" dir="ltr" class="input-field flex-1 h-10 rounded-xl text-center font-display font-bold text-base tabular" oninput="syncDurationLive('rest')" onblur="normalizeDurationField('rest')">
-            <button type="button" class="stepper-btn" onclick="nudgeDuration('rest', 15)" aria-label="הוסף 15 שניות">+</button>
-          </div>
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div class="flex items-center gap-1" id="restChips">
-              <button type="button" data-val="30" onclick="pickDuration('rest',30)" class="chip-btn px-2 py-1 rounded-lg text-[10px] tabular">0:30</button>
-              <button type="button" data-val="60" onclick="pickDuration('rest',60)" class="chip-btn px-2 py-1 rounded-lg text-[10px] tabular">1:00</button>
-              <button type="button" data-val="90" onclick="pickDuration('rest',90)" class="chip-btn px-2 py-1 rounded-lg text-[10px] tabular">1:30</button>
-              <button type="button" data-val="120" onclick="pickDuration('rest',120)" class="chip-btn px-2 py-1 rounded-lg text-[10px] tabular">2:00</button>
-              <button type="button" data-val="180" onclick="pickDuration('rest',180)" class="chip-btn px-2 py-1 rounded-lg text-[10px] tabular">3:00</button>
-            </div>
-            <div class="seg-group">
-              <button id="btnRestRecovery" type="button" onclick="setRestType('recovery')" class="seg-btn" style="font-size:10px; padding:3px 7px;">התאוששות</button>
-              <button id="btnRestRest" type="button" onclick="setRestType('rest')" class="seg-btn" style="font-size:10px; padding:3px 7px;">מנוחה</button>
-            </div>
-          </div>
-        </div>
+      <!-- Add Step Buttons -->
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="addStep('run')" class="btn-ui py-2 px-3 rounded-xl surface-elevated text-xs font-semibold flex items-center justify-center gap-1.5" style="color: var(--accent-run);">
+          <span>+ הוסף שלב ריצה</span>
+        </button>
+        <button type="button" onclick="addStep('recover')" class="btn-ui py-2 px-3 rounded-xl surface-elevated text-xs font-semibold flex items-center justify-center gap-1.5" style="color: var(--text-secondary);">
+          <span>+ הוסף התאוששות</span>
+        </button>
       </div>
     </section>
 
-    <!-- Step 3: Cooldown Editor -->
+    <!-- Cooldown Card -->
     <section class="p-3.5 rounded-2xl surface-card flex flex-col gap-2.5">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
@@ -422,36 +378,35 @@
           <span class="text-xs font-bold">שחרור</span>
         </div>
         <div class="seg-group" role="group" aria-label="סוג שחרור">
-          <button id="cdModeOff" type="button" onclick="setStepMode('cooldown','off')" class="seg-btn">ללא</button>
-          <button id="cdModeTime" type="button" onclick="setStepMode('cooldown','time')" class="seg-btn">זמן</button>
-          <button id="cdModeLap" type="button" onclick="setStepMode('cooldown','lap')" class="seg-btn">Lap</button>
+          <button id="cdModeOff" type="button" onclick="setEdgeMode('cooldown','off')" class="seg-btn">ללא</button>
+          <button id="cdModeTime" type="button" onclick="setEdgeMode('cooldown','time')" class="seg-btn">זמן</button>
+          <button id="cdModeLap" type="button" onclick="setEdgeMode('cooldown','lap')" class="seg-btn">Lap</button>
         </div>
       </div>
 
       <div id="cdControls" class="flex flex-col gap-2">
-        <div id="cdLapNote" class="hidden px-2.5 py-1.5 rounded-lg text-[11px] flex items-center gap-2" style="background: oklch(0.78 0.13 78 / 0.12); border: 1px solid oklch(0.78 0.13 78 / 0.30); color: oklch(0.92 0.08 82);">
-          <span class="font-semibold">לחיצת Lap</span>
-          <span class="text-[10px]" style="color: var(--text-secondary);">ממתין ללחיצה · למטה זמן גיבוי ל-Intervals.icu</span>
+        <div id="cdLapNote" class="hidden px-2.5 py-1.5 rounded-lg text-[11px]" style="background: oklch(0.78 0.13 78 / 0.12); border: 1px solid oklch(0.78 0.13 78 / 0.30); color: oklch(0.92 0.08 82);">
+          לחיצת Lap · למטה זמן גיבוי ל-Intervals.icu
         </div>
-        <div class="flex items-center justify-between gap-2">
-          <button type="button" class="stepper-btn" onclick="nudgeDuration('cooldown', -60)" aria-label="הפחת דקה">−</button>
-          <input id="inputCooldown" type="text" inputmode="numeric" dir="ltr" class="input-field flex-1 h-10 rounded-xl text-center font-display font-bold text-base tabular" oninput="syncDurationLive('cooldown')" onblur="normalizeDurationField('cooldown')">
-          <button type="button" class="stepper-btn" onclick="nudgeDuration('cooldown', 60)" aria-label="הוסף דקה">+</button>
+        <div class="flex items-center gap-2">
+          <button type="button" class="stepper-btn" onclick="nudgeEdge('cooldown', -60)" aria-label="הפחת דקה">−</button>
+          <input id="inputCooldown" type="text" inputmode="numeric" dir="ltr" class="input-field flex-1 h-9 rounded-xl text-center font-display font-bold text-sm tabular" oninput="syncEdgeLive('cooldown')" onblur="normalizeEdge('cooldown')">
+          <button type="button" class="stepper-btn" onclick="nudgeEdge('cooldown', 60)" aria-label="הוסף דקה">+</button>
         </div>
         <div class="flex items-center gap-1.5 flex-wrap" id="cdChips">
-          <button type="button" data-val="300" onclick="pickDuration('cooldown',300)" class="chip-btn px-2.5 py-1 rounded-lg text-[11px] tabular">5:00</button>
-          <button type="button" data-val="600" onclick="pickDuration('cooldown',600)" class="chip-btn px-2.5 py-1 rounded-lg text-[11px] tabular">10:00</button>
-          <button type="button" data-val="900" onclick="pickDuration('cooldown',900)" class="chip-btn px-2.5 py-1 rounded-lg text-[11px] tabular">15:00</button>
+          <button type="button" data-val="300" onclick="pickEdge('cooldown',300)" class="chip-btn px-2 py-0.5 rounded-lg text-[10px] tabular">5:00</button>
+          <button type="button" data-val="600" onclick="pickEdge('cooldown',600)" class="chip-btn px-2 py-0.5 rounded-lg text-[10px] tabular">10:00</button>
+          <button type="button" data-val="900" onclick="pickEdge('cooldown',900)" class="chip-btn px-2 py-0.5 rounded-lg text-[10px] tabular">15:00</button>
         </div>
       </div>
     </section>
 
-    <!-- Amazfit Lap note (honest, compact) -->
+    <!-- Amazfit Lap tip -->
     <div id="amazfitLapTip" class="hidden px-3 py-2 rounded-xl text-[11px] surface-elevated" style="color: var(--text-secondary);">
-      טיפ ל-Amazfit: בשעון, חלק מגרסאות הקושחה של Zepp מכבדות <code class="font-mono text-[10px]">press lap</code> וחלקן עוברות שלב בתום זמן הגיבוי — לכן כדאי להגדיר זמן גיבוי נדיב (למשל 15:00).
+      טיפ ל-Amazfit: חלק מגרסאות Zepp מכבדות <code class="font-mono text-[10px]">press lap</code> וחלקן עוברות בתום זמן הגיבוי — כדאי להגדיר זמן גיבוי נדיב (למשל 15:00).
     </div>
 
-    <!-- Collapsible exact payload preview + Send CTA -->
+    <!-- Collapsible preview + Send -->
     <section class="p-3.5 rounded-2xl surface-card flex flex-col gap-3">
       <details class="text-[11px]">
         <summary class="cursor-pointer select-none font-medium" style="color: var(--text-secondary);">הצג פורמט טכני שנשלח ל-Intervals.icu</summary>
@@ -478,7 +433,7 @@
         <button onclick="toggleSettingsModal()" class="btn-ui p-1 rounded-lg" style="color: var(--text-secondary);" aria-label="סגור">✕</button>
       </div>
       <p class="text-[11px] leading-relaxed" style="color: var(--text-secondary);">
-        מפתח ה-API נשמר מקומית בטלפון בלבד ומשמש לשליחה ואימות ישירים של האימונים מול החשבון שלך.
+        מפתח ה-API נשמר מקומית בטלפון בלבד ומשמש לשליחה ואימות ישירים מול החשבון שלך.
       </p>
       <div class="flex flex-col gap-1">
         <label for="apiKeyInput" class="text-[11px] font-semibold">API Key</label>
@@ -496,29 +451,17 @@
     const WP = window.WorkoutParser;
 
     let state = {
-      name: "5 * (7:00 HP, 1:30)",
+      name: "3* 5',5',5'",
       nameManuallyEdited: false,
-      repeats: 5,
-      runSec: 420,
-      restSec: 90,
-      warmupSec: 600,
-      cooldownSec: 600,
-      lastWarmupSec: 600,
-      lastRestSec: 90,
-      lastCooldownSec: 600,
-      restType: 'recovery',
-      runLabel: 'HP',
-      warmupLap: true,
-      runLap: false,
-      restLap: false,
-      cooldownLap: true
-    };
-
-    const STEP_INPUT_MAP = {
-      warmup: { id: 'inputWarmup', secKey: 'warmupSec', lastKey: 'lastWarmupSec', lapKey: 'warmupLap', minSec: 60 },
-      run: { id: 'inputRun', secKey: 'runSec', lastKey: null, lapKey: 'runLap', minSec: 10 },
-      rest: { id: 'inputRest', secKey: 'restSec', lastKey: 'lastRestSec', lapKey: 'restLap', minSec: 15 },
-      cooldown: { id: 'inputCooldown', secKey: 'cooldownSec', lastKey: 'lastCooldownSec', lapKey: 'cooldownLap', minSec: 60 }
+      warmup: { enabled: true, mode: 'lap', durationSec: 600 },
+      repeats: 3,
+      steps: [
+        { type: 'run', mode: 'time', durationSec: 300, label: '+15' },
+        { type: 'run', mode: 'time', durationSec: 300, label: 'HP/ 10k pace' },
+        { type: 'run', mode: 'time', durationSec: 300, label: '-15' },
+        { type: 'recover', mode: 'time', durationSec: 120, label: '' }
+      ],
+      cooldown: { enabled: true, mode: 'lap', durationSec: 600 }
     };
 
     let deferredPrompt = null;
@@ -539,9 +482,7 @@
       if (!deferredPrompt) return;
       deferredPrompt.prompt();
       const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === 'accepted') {
-        document.getElementById('installBanner').classList.add('hidden');
-      }
+      if (outcome === 'accepted') document.getElementById('installBanner').classList.add('hidden');
       deferredPrompt = null;
     });
 
@@ -550,7 +491,6 @@
       const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().split('T')[0];
       document.getElementById('workoutDate').value = localDate;
       checkApiKey();
-      writeStateToInputs();
       renderAll();
 
       const params = new URLSearchParams(window.location.search);
@@ -587,9 +527,8 @@
     function checkApiKey() {
       const key = localStorage.getItem('intervals_api_key');
       const banner = document.getElementById('missingKeyBanner');
-      if (!key) {
-        banner.classList.remove('hidden');
-      } else {
+      if (!key) banner.classList.remove('hidden');
+      else {
         banner.classList.add('hidden');
         document.getElementById('apiKeyInput').value = key;
       }
@@ -601,10 +540,7 @@
 
     function saveApiKey() {
       const key = document.getElementById('apiKeyInput').value.trim();
-      if (!key) {
-        alert('נא להזין מפתח API תקין');
-        return;
-      }
+      if (!key) { alert('נא להזין מפתח API תקין'); return; }
       localStorage.setItem('intervals_api_key', key);
       checkApiKey();
       toggleSettingsModal();
@@ -619,9 +555,8 @@
     }
 
     function showImagePreview(blob) {
-      const url = URL.createObjectURL(blob);
       const img = document.getElementById('imgPreviewThumb');
-      img.src = url;
+      img.src = URL.createObjectURL(blob);
       img.classList.remove('hidden');
       document.getElementById('imgUploadIcon').classList.add('hidden');
     }
@@ -656,10 +591,7 @@
           ctx.putImageData(imageData, 0, 0);
           canvas.toBlob(b => resolve(b || blob), 'image/png');
         };
-        img.onerror = () => {
-          URL.revokeObjectURL(url);
-          resolve(blob);
-        };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(blob); };
         img.src = url;
       });
     }
@@ -685,7 +617,7 @@
         applyParsedText(text);
       } catch (err) {
         console.error('OCR Error:', err);
-        showWarnings(['לא הצלחנו לפענח את התמונה אוטומטית. נא להזין את הזמנים ידנית.']);
+        showWarnings(['לא הצלחנו לפענח את התמונה אוטומטית. נא לערוך ידנית.']);
       } finally {
         loading.classList.add('hidden');
       }
@@ -700,15 +632,10 @@
     function applyParsedText(text) {
       const res = WP.parseWorkoutText(text);
       state = {
-        ...state,
         ...res.workout,
-        lastWarmupSec: res.workout.warmupSec > 0 ? res.workout.warmupSec : 600,
-        lastRestSec: res.workout.restSec > 0 ? res.workout.restSec : 90,
-        lastCooldownSec: res.workout.cooldownSec > 0 ? res.workout.cooldownSec : 600,
         nameManuallyEdited: false
       };
       showWarnings(res.warnings);
-      writeStateToInputs();
       renderAll();
     }
 
@@ -723,39 +650,69 @@
       box.classList.remove('hidden');
     }
 
-    // --- Intuitive Editor Controls ---
-
-    function setStepMode(step, mode) {
-      const cfg = STEP_INPUT_MAP[step];
-      if (!cfg) return;
-
+    // --- Edge (Warmup / Cooldown) controls ---
+    function setEdgeMode(edge, mode) {
+      const obj = state[edge];
       if (mode === 'off') {
-        if (state[cfg.secKey] > 0 && cfg.lastKey) state[cfg.lastKey] = state[cfg.secKey];
-        state[cfg.secKey] = 0;
-        state[cfg.lapKey] = false;
-      } else if (mode === 'time') {
-        state[cfg.lapKey] = false;
-        if (state[cfg.secKey] <= 0) {
-          state[cfg.secKey] = (cfg.lastKey && state[cfg.lastKey] > 0) ? state[cfg.lastKey] : cfg.minSec * 10;
-        }
-        document.getElementById(cfg.id).value = WP.secondsToDisplay(state[cfg.secKey]);
-      } else if (mode === 'lap') {
-        state[cfg.lapKey] = true;
-        if (state[cfg.secKey] <= 0) {
-          state[cfg.secKey] = (cfg.lastKey && state[cfg.lastKey] > 0) ? state[cfg.lastKey] : (step === 'rest' ? 60 : 600);
-        }
-        document.getElementById(cfg.id).value = WP.secondsToDisplay(state[cfg.secKey]);
+        obj.enabled = false;
+      } else {
+        obj.enabled = true;
+        obj.mode = mode;
+        if (!obj.durationSec || obj.durationSec < 60) obj.durationSec = 600;
       }
-
-      maybeUpdateName();
       renderAll();
     }
 
+    function nudgeEdge(edge, delta) {
+      const obj = state[edge];
+      obj.durationSec = Math.max(60, Math.min(7200, (obj.durationSec || 600) + delta));
+      renderMetaAndPreview();
+      document.getElementById(edge === 'warmup' ? 'inputWarmup' : 'inputCooldown').value = WP.secondsToDisplay(obj.durationSec);
+      renderChips();
+    }
+
+    function pickEdge(edge, sec) {
+      state[edge].durationSec = sec;
+      document.getElementById(edge === 'warmup' ? 'inputWarmup' : 'inputCooldown').value = WP.secondsToDisplay(sec);
+      renderMetaAndPreview();
+      renderChips();
+    }
+
+    function syncEdgeLive(edge) {
+      const id = edge === 'warmup' ? 'inputWarmup' : 'inputCooldown';
+      const sec = WP.parseTimeToSeconds(document.getElementById(id).value.trim());
+      if (sec !== null && sec > 0) {
+        state[edge].durationSec = sec;
+        renderMetaAndPreview();
+        renderChips();
+      }
+    }
+
+    function normalizeEdge(edge) {
+      const id = edge === 'warmup' ? 'inputWarmup' : 'inputCooldown';
+      const raw = document.getElementById(id).value.trim();
+      let sec = parseSmartInput(raw);
+      if (sec !== null && sec > 0) state[edge].durationSec = sec;
+      document.getElementById(id).value = WP.secondsToDisplay(state[edge].durationSec);
+      renderMetaAndPreview();
+      renderChips();
+    }
+
+    function parseSmartInput(raw) {
+      if (/^\d{3,4}$/.test(raw)) {
+        const mm = parseInt(raw.slice(0, -2), 10);
+        const ss = parseInt(raw.slice(-2), 10);
+        if (ss < 60) return mm * 60 + ss;
+      }
+      return WP.parseTimeToSeconds(raw);
+    }
+
+    // --- Repeats & Dynamic Steps controls ---
     function nudgeRepeats(delta) {
       state.repeats = Math.max(1, Math.min(50, (state.repeats || 1) + delta));
       document.getElementById('inputRepeats').value = state.repeats;
       maybeUpdateName();
-      renderAll();
+      renderMetaAndPreview();
     }
 
     function syncRepeats() {
@@ -763,69 +720,87 @@
       if (Number.isFinite(val) && val >= 1) {
         state.repeats = Math.min(50, val);
         maybeUpdateName();
-        renderAll();
+        renderMetaAndPreview();
       }
     }
 
-    function nudgeDuration(step, deltaSec) {
-      const cfg = STEP_INPUT_MAP[step];
-      const next = Math.max(cfg.minSec, Math.min(7200, (state[cfg.secKey] || 0) + deltaSec));
-      state[cfg.secKey] = next;
-      if (cfg.lastKey) state[cfg.lastKey] = next;
-      document.getElementById(cfg.id).value = WP.secondsToDisplay(next);
+    function addStep(type) {
+      state.steps.push({
+        type,
+        mode: 'time',
+        durationSec: type === 'run' ? 300 : 90,
+        label: ''
+      });
       maybeUpdateName();
       renderAll();
     }
 
-    function pickDuration(step, sec) {
-      const cfg = STEP_INPUT_MAP[step];
-      state[cfg.secKey] = sec;
-      if (cfg.lastKey) state[cfg.lastKey] = sec;
-      document.getElementById(cfg.id).value = WP.secondsToDisplay(sec);
+    function removeStep(idx) {
+      if (state.steps.length <= 1) return;
+      state.steps.splice(idx, 1);
       maybeUpdateName();
       renderAll();
     }
 
-    function syncDurationLive(step) {
-      const cfg = STEP_INPUT_MAP[step];
-      const raw = document.getElementById(cfg.id).value.trim();
-      const sec = WP.parseTimeToSeconds(raw);
+    function moveStep(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.steps.length) return;
+      const tmp = state.steps[idx];
+      state.steps[idx] = state.steps[target];
+      state.steps[target] = tmp;
+      maybeUpdateName();
+      renderAll();
+    }
+
+    function setStepType(idx, type) {
+      state.steps[idx].type = type;
+      maybeUpdateName();
+      renderAll();
+    }
+
+    function setStepMode(idx, mode) {
+      state.steps[idx].mode = mode;
+      if (!state.steps[idx].durationSec || state.steps[idx].durationSec < 5) {
+        state.steps[idx].durationSec = state.steps[idx].type === 'run' ? 300 : 90;
+      }
+      maybeUpdateName();
+      renderAll();
+    }
+
+    function nudgeStep(idx, delta) {
+      const step = state.steps[idx];
+      step.durationSec = Math.max(15, Math.min(7200, (step.durationSec || 60) + delta));
+      const el = document.getElementById(`stepDur_${idx}`);
+      if (el) el.value = WP.secondsToDisplay(step.durationSec);
+      maybeUpdateName();
+      renderMetaAndPreview();
+    }
+
+    function syncStepDurLive(idx) {
+      const el = document.getElementById(`stepDur_${idx}`);
+      if (!el) return;
+      const sec = WP.parseTimeToSeconds(el.value.trim());
       if (sec !== null && sec > 0) {
-        state[cfg.secKey] = sec;
-        if (cfg.lastKey) state[cfg.lastKey] = sec;
+        state.steps[idx].durationSec = sec;
         maybeUpdateName();
-        renderAll();
+        renderMetaAndPreview();
       }
     }
 
-    function normalizeDurationField(step) {
-      const cfg = STEP_INPUT_MAP[step];
-      const raw = document.getElementById(cfg.id).value.trim();
-      let sec = WP.parseTimeToSeconds(raw);
-      // Convenience: typing "130" (3 digits, no colon) converts to 1:30
-      if (/^\d{3,4}$/.test(raw)) {
-        const mm = parseInt(raw.slice(0, -2), 10);
-        const ss = parseInt(raw.slice(-2), 10);
-        if (ss < 60) sec = mm * 60 + ss;
-      }
-      if (sec !== null && sec > 0) {
-        state[cfg.secKey] = sec;
-        if (cfg.lastKey) state[cfg.lastKey] = sec;
-      }
-      document.getElementById(cfg.id).value = WP.secondsToDisplay(state[cfg.secKey]);
+    function normalizeStepDur(idx) {
+      const el = document.getElementById(`stepDur_${idx}`);
+      if (!el) return;
+      const sec = parseSmartInput(el.value.trim());
+      if (sec !== null && sec > 0) state.steps[idx].durationSec = sec;
+      el.value = WP.secondsToDisplay(state.steps[idx].durationSec);
       maybeUpdateName();
-      renderAll();
+      renderMetaAndPreview();
     }
 
-    function syncRunLabel() {
-      state.runLabel = document.getElementById('inputRunLabel').value.trim();
+    function syncStepLabel(idx, val) {
+      state.steps[idx].label = val;
       maybeUpdateName();
-      renderAll();
-    }
-
-    function setRestType(type) {
-      state.restType = type;
-      renderAll();
+      renderMetaAndPreview();
     }
 
     function onManualNameInput() {
@@ -840,31 +815,18 @@
       }
     }
 
-    function writeStateToInputs() {
+    // --- Rendering ---
+    function renderAll() {
       document.getElementById('workoutName').value = state.name;
       document.getElementById('inputRepeats').value = state.repeats;
-      document.getElementById('inputRun').value = WP.secondsToDisplay(state.runSec);
-      document.getElementById('inputRest').value = WP.secondsToDisplay(state.restSec || state.lastRestSec);
-      document.getElementById('inputWarmup').value = WP.secondsToDisplay(state.warmupSec || state.lastWarmupSec);
-      document.getElementById('inputCooldown').value = WP.secondsToDisplay(state.cooldownSec || state.lastCooldownSec);
-      document.getElementById('inputRunLabel').value = state.runLabel;
-    }
+      document.getElementById('inputWarmup').value = WP.secondsToDisplay(state.warmup.durationSec || 600);
+      document.getElementById('inputCooldown').value = WP.secondsToDisplay(state.cooldown.durationSec || 600);
 
-    // --- Render ---
-
-    function renderAll() {
-      renderModeButtons();
+      renderEdgeUI('warmup', 'wu');
+      renderEdgeUI('cooldown', 'cd');
+      renderStepsList();
       renderChips();
-      renderRestTypeToggle();
-
-      const anyLap = state.warmupLap || state.runLap || state.restLap || state.cooldownLap;
-      document.getElementById('amazfitLapTip').classList.toggle('hidden', !anyLap);
-
-      const totalSec = WP.calcTotalDurationSec(state);
-      const prefix = anyLap ? '~ ' : 'סה"כ: ';
-      document.getElementById('txtTotalDuration').textContent = `${prefix}${WP.secondsToDisplay(totalSec)}`;
-      document.getElementById('intervalsPreview').textContent = WP.buildIntervalsDescription(state);
-      renderVisualChart();
+      renderMetaAndPreview();
     }
 
     function applySeg(el, isActive, isLap) {
@@ -872,56 +834,83 @@
       if (isActive) el.classList.add(isLap ? 'active-lap' : 'active');
     }
 
-    function renderModeButtons() {
-      // Warmup
-      const wuMode = state.warmupLap ? 'lap' : (state.warmupSec > 0 ? 'time' : 'off');
-      applySeg(document.getElementById('wuModeOff'), wuMode === 'off', false);
-      applySeg(document.getElementById('wuModeTime'), wuMode === 'time', false);
-      applySeg(document.getElementById('wuModeLap'), wuMode === 'lap', true);
-      document.getElementById('wuControls').classList.toggle('hidden', wuMode === 'off');
-      document.getElementById('wuLapNote').classList.toggle('hidden', wuMode !== 'lap');
-
-      // Run
-      const runMode = state.runLap ? 'lap' : 'time';
-      applySeg(document.getElementById('runModeTime'), runMode === 'time', false);
-      applySeg(document.getElementById('runModeLap'), runMode === 'lap', true);
-      document.getElementById('runLapNote').classList.toggle('hidden', runMode !== 'lap');
-
-      // Rest
-      const restMode = state.restLap ? 'lap' : (state.restSec > 0 ? 'time' : 'off');
-      applySeg(document.getElementById('restModeOff'), restMode === 'off', false);
-      applySeg(document.getElementById('restModeTime'), restMode === 'time', false);
-      applySeg(document.getElementById('restModeLap'), restMode === 'lap', true);
-      document.getElementById('restControls').classList.toggle('hidden', restMode === 'off');
-      document.getElementById('restLapNote').classList.toggle('hidden', restMode !== 'lap');
-
-      // Cooldown
-      const cdMode = state.cooldownLap ? 'lap' : (state.cooldownSec > 0 ? 'time' : 'off');
-      applySeg(document.getElementById('cdModeOff'), cdMode === 'off', false);
-      applySeg(document.getElementById('cdModeTime'), cdMode === 'time', false);
-      applySeg(document.getElementById('cdModeLap'), cdMode === 'lap', true);
-      document.getElementById('cdControls').classList.toggle('hidden', cdMode === 'off');
-      document.getElementById('cdLapNote').classList.toggle('hidden', cdMode !== 'lap');
+    function renderEdgeUI(edge, prefix) {
+      const obj = state[edge];
+      const mode = !obj.enabled ? 'off' : (obj.mode === 'lap' ? 'lap' : 'time');
+      applySeg(document.getElementById(`${prefix}ModeOff`), mode === 'off', false);
+      applySeg(document.getElementById(`${prefix}ModeTime`), mode === 'time', false);
+      applySeg(document.getElementById(`${prefix}ModeLap`), mode === 'lap', true);
+      document.getElementById(`${prefix}Controls`).classList.toggle('hidden', mode === 'off');
+      document.getElementById(`${prefix}LapNote`).classList.toggle('hidden', mode !== 'lap');
     }
 
     function renderChips() {
-      const pairs = [
-        ['wuChips', state.warmupSec],
-        ['runChips', state.runSec],
-        ['restChips', state.restSec],
-        ['cdChips', state.cooldownSec]
-      ];
-      for (const [id, current] of pairs) {
-        document.querySelectorAll(`#${id} .chip-btn`).forEach(btn => {
-          btn.classList.toggle('active', parseInt(btn.dataset.val, 10) === current);
-        });
-      }
+      document.querySelectorAll('#wuChips .chip-btn').forEach(b => {
+        b.classList.toggle('active', parseInt(b.dataset.val, 10) === state.warmup.durationSec);
+      });
+      document.querySelectorAll('#cdChips .chip-btn').forEach(b => {
+        b.classList.toggle('active', parseInt(b.dataset.val, 10) === state.cooldown.durationSec);
+      });
     }
 
-    function renderRestTypeToggle() {
-      const isRec = state.restType === 'recovery';
-      applySeg(document.getElementById('btnRestRecovery'), isRec, false);
-      applySeg(document.getElementById('btnRestRest'), !isRec, false);
+    function renderStepsList() {
+      const container = document.getElementById('stepsList');
+      container.innerHTML = '';
+
+      state.steps.forEach((step, idx) => {
+        const dotColor = step.type === 'run' ? 'var(--accent-run)' : 'var(--accent-rest)';
+        const delta = step.type === 'run' ? 30 : 15;
+        const card = document.createElement('div');
+        card.className = 'p-2.5 rounded-xl surface-elevated flex flex-col gap-2';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background: ${dotColor};"></span>
+              <div class="seg-group">
+                <button type="button" onclick="setStepType(${idx},'run')" class="seg-btn ${step.type === 'run' ? 'active' : ''}" style="font-size:10px; padding:2px 6px;">ריצה</button>
+                <button type="button" onclick="setStepType(${idx},'recover')" class="seg-btn ${step.type === 'recover' ? 'active' : ''}" style="font-size:10px; padding:2px 6px;">התאוששות</button>
+                <button type="button" onclick="setStepType(${idx},'rest')" class="seg-btn ${step.type === 'rest' ? 'active' : ''}" style="font-size:10px; padding:2px 6px;">מנוחה</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" class="icon-btn" onclick="moveStep(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} aria-label="הזז למעלה">↑</button>
+              <button type="button" class="icon-btn" onclick="moveStep(${idx}, 1)" ${idx === state.steps.length - 1 ? 'disabled' : ''} aria-label="הזז למטה">↓</button>
+              <button type="button" class="icon-btn" onclick="removeStep(${idx})" ${state.steps.length <= 1 ? 'disabled' : ''} aria-label="מחק שלב">✕</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button type="button" class="stepper-btn" onclick="nudgeStep(${idx}, -${delta})" aria-label="הפחת זמן">−</button>
+            <input id="stepDur_${idx}" type="text" inputmode="numeric" dir="ltr" value="${WP.secondsToDisplay(step.durationSec)}" class="input-field w-20 h-9 rounded-xl text-center font-display font-bold text-sm tabular" oninput="syncStepDurLive(${idx})" onblur="normalizeStepDur(${idx})">
+            <button type="button" class="stepper-btn" onclick="nudgeStep(${idx}, ${delta})" aria-label="הוסף זמן">+</button>
+            <input type="text" value="${escapeAttr(step.label || '')}" placeholder="הערה / קצב" class="input-field flex-1 min-w-0 h-9 px-2 rounded-xl text-[11px]" oninput="syncStepLabel(${idx}, this.value)">
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <div class="seg-group">
+              <button type="button" onclick="setStepMode(${idx},'time')" class="seg-btn ${step.mode !== 'lap' ? 'active' : ''}" style="font-size:10px; padding:2px 7px;">זמן</button>
+              <button type="button" onclick="setStepMode(${idx},'lap')" class="seg-btn ${step.mode === 'lap' ? 'active-lap' : ''}" style="font-size:10px; padding:2px 7px;">Lap</button>
+            </div>
+            ${step.mode === 'lap'
+              ? `<span class="text-[10px]" style="color: var(--accent-lap);">ממתין ללחיצה (זמן גיבוי למעלה)</span>`
+              : `<span class="text-[10px]" style="color: var(--text-muted);">שלב ${idx + 1}</span>`
+            }
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderMetaAndPreview() {
+      const anyLap = (state.warmup.enabled && state.warmup.mode === 'lap') ||
+                     (state.cooldown.enabled && state.cooldown.mode === 'lap') ||
+                     state.steps.some(s => s.mode === 'lap');
+      document.getElementById('amazfitLapTip').classList.toggle('hidden', !anyLap);
+
+      const totalSec = WP.calcTotalDurationSec(state);
+      document.getElementById('txtTotalDuration').textContent = `${anyLap ? '~ ' : 'סה"כ: '}${WP.secondsToDisplay(totalSec)}`;
+      document.getElementById('intervalsPreview').textContent = WP.buildIntervalsDescription(state);
+      renderVisualChart();
     }
 
     function renderVisualChart() {
@@ -929,24 +918,41 @@
       container.innerHTML = '';
 
       const segments = [];
-      if (state.warmupSec > 0 || state.warmupLap) {
-        segments.push({ sec: state.warmupSec || 600, color: 'var(--accent-warmup)', h: 26, lap: state.warmupLap, title: `חימום: ${state.warmupLap ? 'Lap Press' : WP.secondsToDisplay(state.warmupSec)}` });
+      if (state.warmup.enabled) {
+        segments.push({
+          sec: state.warmup.durationSec || 600,
+          color: 'var(--accent-warmup)',
+          h: 26,
+          lap: state.warmup.mode === 'lap',
+          title: `חימום: ${state.warmup.mode === 'lap' ? 'Lap' : WP.secondsToDisplay(state.warmup.durationSec)}`
+        });
       }
-      for (let i = 0; i < state.repeats; i++) {
-        segments.push({ sec: state.runSec, color: 'var(--accent-run)', h: 42, lap: state.runLap, title: `ריצה ${i + 1}: ${state.runLap ? 'Lap Press' : WP.secondsToDisplay(state.runSec)}` });
-        if (state.restSec > 0 || state.restLap) {
-          segments.push({ sec: state.restSec || 60, color: 'var(--accent-rest)', h: 20, lap: state.restLap, title: `מנוחה ${i + 1}: ${state.restLap ? 'Lap Press' : WP.secondsToDisplay(state.restSec)}` });
-        }
+      for (let r = 0; r < state.repeats; r++) {
+        state.steps.forEach((s, i) => {
+          const isRun = s.type === 'run';
+          segments.push({
+            sec: s.durationSec || 60,
+            color: isRun ? 'var(--accent-run)' : 'var(--accent-rest)',
+            h: isRun ? 42 : 20,
+            lap: s.mode === 'lap',
+            title: `חזרה ${r + 1} שלב ${i + 1}: ${WP.secondsToDisplay(s.durationSec)}${s.label ? ' ' + s.label : ''}`
+          });
+        });
       }
-      if (state.cooldownSec > 0 || state.cooldownLap) {
-        segments.push({ sec: state.cooldownSec || 600, color: 'var(--accent-cooldown)', h: 26, lap: state.cooldownLap, title: `שחרור: ${state.cooldownLap ? 'Lap Press' : WP.secondsToDisplay(state.cooldownSec)}` });
+      if (state.cooldown.enabled) {
+        segments.push({
+          sec: state.cooldown.durationSec || 600,
+          color: 'var(--accent-cooldown)',
+          h: 26,
+          lap: state.cooldown.mode === 'lap',
+          title: `שחרור: ${state.cooldown.mode === 'lap' ? 'Lap' : WP.secondsToDisplay(state.cooldown.durationSec)}`
+        });
       }
 
       const maxSec = Math.max(60, ...segments.map(s => s.sec));
       for (const seg of segments) {
         const bar = document.createElement('div');
-        const grow = Math.max(0.35, seg.sec / maxSec);
-        bar.style.flex = `${grow} 0 12px`;
+        bar.style.flex = `${Math.max(0.35, seg.sec / maxSec)} 0 10px`;
         bar.style.height = `${seg.h}px`;
         bar.style.backgroundColor = seg.color;
         bar.style.borderRadius = '4px 4px 2px 2px';
@@ -959,13 +965,13 @@
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
+    function escapeAttr(str) {
+      return escapeHtml(str);
+    }
 
     async function sendWorkoutToWatch() {
       const apiKey = localStorage.getItem('intervals_api_key');
-      if (!apiKey) {
-        toggleSettingsModal();
-        return;
-      }
+      if (!apiKey) { toggleSettingsModal(); return; }
 
       const btn = document.getElementById('btnSend');
       const status = document.getElementById('statusMessage');
