@@ -59,7 +59,9 @@ Workout Notes
   const res = parseWorkoutText(ocr);
   assert.equal(res.workout.repeats, 3);
   assert.equal(res.workout.warmup.mode, 'lap');
+  assert.equal(res.workout.warmup.durationSec, 3600);
   assert.equal(res.workout.cooldown.mode, 'lap');
+  assert.equal(res.workout.cooldown.durationSec, 3600);
   assert.equal(res.workout.steps.length, 4);
 
   assert.deepEqual(res.workout.steps[0], { type: 'run', mode: 'time', durationSec: 300, label: '+15' });
@@ -68,14 +70,14 @@ Workout Notes
   assert.deepEqual(res.workout.steps[3], { type: 'recover', mode: 'time', durationSec: 120, label: '' });
   assert.equal(res.warnings.length, 0);
 
-  // Total: 10m + 3*(5+5+5+2) + 10m = 10 + 51 + 10 = 71m = 4260s
-  assert.equal(calcTotalDurationSec(res.workout), 4260);
-  assert.equal(secondsToDisplay(4260), '1:11:00');
+  // Timed main set only (open Lap warmup/cooldown excluded from timed total): 3*(5+5+5+2) = 51m = 3060s
+  assert.equal(calcTotalDurationSec(res.workout), 3060);
+  assert.equal(secondsToDisplay(3060), '51:00');
 });
 
-test('buildIntervalsDescription moves numeric labels (+15, 10k pace, -15) into Notes safely', () => {
+test('buildIntervalsDescription uses 1h safety ceiling for Lap warmup/cooldown on Amazfit', () => {
   const desc = buildIntervalsDescription({
-    warmup: { enabled: true, mode: 'lap', durationSec: 600 },
+    warmup: { enabled: true, mode: 'lap', durationSec: 3600 },
     repeats: 3,
     steps: [
       { type: 'run', mode: 'time', durationSec: 300, label: '+15' },
@@ -83,14 +85,14 @@ test('buildIntervalsDescription moves numeric labels (+15, 10k pace, -15) into N
       { type: 'run', mode: 'time', durationSec: 300, label: '-15' },
       { type: 'recover', mode: 'time', durationSec: 120, label: '' }
     ],
-    cooldown: { enabled: true, mode: 'lap', durationSec: 600 }
+    cooldown: { enabled: true, mode: 'lap', durationSec: 3600 }
   });
 
   const expected = [
     'Notes: 1) +15 | 2) HP/ 10k pace | 3) -15',
     '',
     'Warmup',
-    '- 10m press lap intensity=warmup',
+    '- 1h press lap intensity=warmup',
     '',
     'Main set 3x',
     '- Run 5m intensity=interval',
@@ -99,7 +101,7 @@ test('buildIntervalsDescription moves numeric labels (+15, 10k pace, -15) into N
     '- Recover 2m intensity=recovery',
     '',
     'Cooldown',
-    '- 10m press lap intensity=cooldown'
+    '- 1h press lap intensity=cooldown'
   ].join('\n');
 
   assert.equal(desc, expected);

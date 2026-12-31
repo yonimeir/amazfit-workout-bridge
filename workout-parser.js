@@ -296,7 +296,7 @@
         if (inline) {
           const wu = parseStepContent('warmup', inline);
           if (wu) {
-            warmup = { enabled: true, mode: wu.mode, durationSec: wu.mode === 'lap' ? 600 : wu.durationSec };
+            warmup = { enabled: true, mode: wu.mode, durationSec: wu.mode === 'lap' ? 3600 : wu.durationSec };
             matched.warmup = true;
           }
         }
@@ -310,7 +310,7 @@
         if (inline) {
           const cd = parseStepContent('cooldown', inline);
           if (cd) {
-            cooldown = { enabled: true, mode: cd.mode, durationSec: cd.mode === 'lap' ? 600 : cd.durationSec };
+            cooldown = { enabled: true, mode: cd.mode, durationSec: cd.mode === 'lap' ? 3600 : cd.durationSec };
             matched.cooldown = true;
           }
         }
@@ -337,7 +337,7 @@
       if (section === 'warmup' && !matched.warmup) {
         const wu = parseStepContent('warmup', line);
         if (wu) {
-          warmup = { enabled: true, mode: wu.mode, durationSec: wu.mode === 'lap' ? 600 : wu.durationSec };
+          warmup = { enabled: true, mode: wu.mode, durationSec: wu.mode === 'lap' ? 3600 : wu.durationSec };
           matched.warmup = true;
         }
         continue;
@@ -346,7 +346,7 @@
       if (section === 'cooldown' && !matched.cooldown) {
         const cd = parseStepContent('cooldown', line);
         if (cd) {
-          cooldown = { enabled: true, mode: cd.mode, durationSec: cd.mode === 'lap' ? 600 : cd.durationSec };
+          cooldown = { enabled: true, mode: cd.mode, durationSec: cd.mode === 'lap' ? 3600 : cd.durationSec };
           matched.cooldown = true;
         }
         continue;
@@ -547,7 +547,8 @@
     }
 
     if (workout.warmup && workout.warmup.enabled) {
-      const dur = workout.warmup.durationSec > 0 ? workout.warmup.durationSec : 600;
+      const fallback = workout.warmup.mode === 'lap' ? 3600 : 600;
+      const dur = workout.warmup.durationSec > 0 ? workout.warmup.durationSec : fallback;
       const lap = workout.warmup.mode === 'lap' ? ' press lap' : '';
       lines.push('Warmup');
       lines.push(`- ${secondsToIntervalsDuration(dur)}${lap} intensity=warmup`);
@@ -558,7 +559,8 @@
     lines.push(`Main set ${repeats}x`);
 
     for (const s of steps) {
-      const dur = s.durationSec > 0 ? s.durationSec : 60;
+      const fallback = s.mode === 'lap' ? 3600 : 60;
+      const dur = s.durationSec > 0 ? s.durationSec : fallback;
       const lap = s.mode === 'lap' ? ' press lap' : '';
       const kw = stepKeyword(s.type);
       const safeLbl = isInlineSafeLabel(s.label) ? ` ${s.label.trim()}` : '';
@@ -567,7 +569,8 @@
     }
 
     if (workout.cooldown && workout.cooldown.enabled) {
-      const dur = workout.cooldown.durationSec > 0 ? workout.cooldown.durationSec : 600;
+      const fallback = workout.cooldown.mode === 'lap' ? 3600 : 600;
+      const dur = workout.cooldown.durationSec > 0 ? workout.cooldown.durationSec : fallback;
       const lap = workout.cooldown.mode === 'lap' ? ' press lap' : '';
       lines.push('');
       lines.push('Cooldown');
@@ -578,10 +581,13 @@
   }
 
   function calcTotalDurationSec(workout) {
-    const wu = (workout.warmup && workout.warmup.enabled) ? (workout.warmup.durationSec || 600) : 0;
-    const cd = (workout.cooldown && workout.cooldown.enabled) ? (workout.cooldown.durationSec || 600) : 0;
+    // Exclude open Lap steps from timed total so a 60m Amazfit safety ceiling doesn't inflate the displayed duration
+    const wu = (workout.warmup && workout.warmup.enabled && workout.warmup.mode !== 'lap')
+      ? (workout.warmup.durationSec || 0) : 0;
+    const cd = (workout.cooldown && workout.cooldown.enabled && workout.cooldown.mode !== 'lap')
+      ? (workout.cooldown.durationSec || 0) : 0;
     const rep = Math.max(1, Math.round(Number(workout.repeats) || 1));
-    const inner = (workout.steps || []).reduce((sum, s) => sum + (s.durationSec || 0), 0);
+    const inner = (workout.steps || []).reduce((sum, s) => sum + (s.mode === 'lap' ? 0 : (s.durationSec || 0)), 0);
     return wu + rep * inner + cd;
   }
 

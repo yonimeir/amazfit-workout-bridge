@@ -204,7 +204,7 @@
       <div>
         <h1 class="font-display text-base font-bold tracking-tight flex items-center gap-2">
           Workout Bridge
-          <span class="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded surface-elevated" style="color: var(--accent-run);">v4</span>
+          <span class="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded surface-elevated" style="color: var(--accent-run);">v5</span>
         </h1>
         <p class="text-[11px]" style="color: var(--text-secondary);">אימוני ריבוי-שלבים, Lap Press וסנכרון מאומת</p>
       </div>
@@ -326,18 +326,18 @@
 
       <div id="wuControls" class="flex flex-col gap-2">
         <div id="wuLapNote" class="hidden px-2.5 py-1.5 rounded-lg text-[11px]" style="background: oklch(0.78 0.13 78 / 0.12); border: 1px solid oklch(0.78 0.13 78 / 0.30); color: oklch(0.92 0.08 82);">
-          לחיצת Lap · למטה זמן גיבוי ל-Intervals.icu
+          ב-Amazfit אין Lap פתוח אמיתי מ-Intervals.icu — נשלחת תקרה של שעה (ברירת מחדל) והשעון מדלג לאימון בלחיצה על <b>הכפתור התחתון</b>.
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" class="stepper-btn" onclick="nudgeEdge('warmup', -60)" aria-label="הפחת דקה">−</button>
+          <button type="button" class="stepper-btn" onclick="nudgeEdge('warmup', -300)" aria-label="הפחת 5 דקות">−</button>
           <input id="inputWarmup" type="text" inputmode="numeric" dir="ltr" class="input-field flex-1 h-9 rounded-xl text-center font-display font-bold text-sm tabular" oninput="syncEdgeLive('warmup')" onblur="normalizeEdge('warmup')">
-          <button type="button" class="stepper-btn" onclick="nudgeEdge('warmup', 60)" aria-label="הוסף דקה">+</button>
+          <button type="button" class="stepper-btn" onclick="nudgeEdge('warmup', 300)" aria-label="הוסף 5 דקות">+</button>
         </div>
         <div class="flex items-center gap-1.5 flex-wrap" id="wuChips">
-          <button type="button" data-val="300" onclick="pickEdge('warmup',300)" class="chip-btn px-2 py-0.5 rounded-lg text-[10px] tabular">5:00</button>
           <button type="button" data-val="600" onclick="pickEdge('warmup',600)" class="chip-btn px-2 py-0.5 rounded-lg text-[10px] tabular">10:00</button>
-          <button type="button" data-val="900" onclick="pickEdge('warmup',900)" class="chip-btn px-2 py-0.5 rounded-lg text-[10px] tabular">15:00</button>
-          <button type="button" data-val="1200" onclick="pickEdge('warmup',1200)" class="chip-btn px-2 py-0.5 rounded-lg text-[10px] tabular">20:00</button>
+          <button type="button" data-val="1800" onclick="pickEdge('warmup',1800)" class="chip-btn px-2 py-0.5 rounded-lg text-[10px] tabular">30:00</button>
+          <button type="button" data-val="3600" onclick="pickEdge('warmup',3600)" class="chip-btn px-2 py-0.5 rounded-lg text-[10px] tabular">1:00:00</button>
+          <button type="button" data-val="5400" onclick="pickEdge('warmup',5400)" class="chip-btn px-2 py-0.5 rounded-lg text-[10px] tabular">1:30:00</button>
         </div>
       </div>
     </section>
@@ -386,24 +386,25 @@
 
       <div id="cdControls" class="flex flex-col gap-2">
         <div id="cdLapNote" class="hidden px-2.5 py-1.5 rounded-lg text-[11px]" style="background: oklch(0.78 0.13 78 / 0.12); border: 1px solid oklch(0.78 0.13 78 / 0.30); color: oklch(0.92 0.08 82);">
-          לחיצת Lap · למטה זמן גיבוי ל-Intervals.icu
+          ב-Amazfit אין Lap פתוח אמיתי מ-Intervals.icu — נשלחת תקרה של שעה כדי שהאימון לא ייעצר ויישמר באמצע השחרור.
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" class="stepper-btn" onclick="nudgeEdge('cooldown', -60)" aria-label="הפחת דקה">−</button>
+          <button type="button" class="stepper-btn" onclick="nudgeEdge('cooldown', -300)" aria-label="הפחת 5 דקות">−</button>
           <input id="inputCooldown" type="text" inputmode="numeric" dir="ltr" class="input-field flex-1 h-9 rounded-xl text-center font-display font-bold text-sm tabular" oninput="syncEdgeLive('cooldown')" onblur="normalizeEdge('cooldown')">
-          <button type="button" class="stepper-btn" onclick="nudgeEdge('cooldown', 60)" aria-label="הוסף דקה">+</button>
+          <button type="button" class="stepper-btn" onclick="nudgeEdge('cooldown', 300)" aria-label="הוסף 5 דקות">+</button>
         </div>
         <div class="flex items-center gap-1.5 flex-wrap" id="cdChips">
-          <button type="button" data-val="300" onclick="pickEdge('cooldown',300)" class="chip-btn px-2 py-0.5 rounded-lg text-[10px] tabular">5:00</button>
           <button type="button" data-val="600" onclick="pickEdge('cooldown',600)" class="chip-btn px-2 py-0.5 rounded-lg text-[10px] tabular">10:00</button>
-          <button type="button" data-val="900" onclick="pickEdge('cooldown',900)" class="chip-btn px-2 py-0.5 rounded-lg text-[10px] tabular">15:00</button>
+          <button type="button" data-val="1800" onclick="pickEdge('cooldown',1800)" class="chip-btn px-2 py-0.5 rounded-lg text-[10px] tabular">30:00</button>
+          <button type="button" data-val="3600" onclick="pickEdge('cooldown',3600)" class="chip-btn px-2 py-0.5 rounded-lg text-[10px] tabular">1:00:00</button>
+          <button type="button" data-val="5400" onclick="pickEdge('cooldown',5400)" class="chip-btn px-2 py-0.5 rounded-lg text-[10px] tabular">1:30:00</button>
         </div>
       </div>
     </section>
 
     <!-- Amazfit Lap tip -->
     <div id="amazfitLapTip" class="hidden px-3 py-2 rounded-xl text-[11px] surface-elevated" style="color: var(--text-secondary);">
-      טיפ ל-Amazfit: חלק מגרסאות Zepp מכבדות <code class="font-mono text-[10px]">press lap</code> וחלקן עוברות בתום זמן הגיבוי — כדאי להגדיר זמן גיבוי נדיב (למשל 15:00).
+      <b>איך זה עובד ב-Amazfit Balance 2:</b> בגלל ש-Intervals.icu/Zepp לא תומך ב-Lap פתוח ללא זמן, מצב Lap שולח תקרה של שעה (<code class="font-mono text-[10px]">1h</code>) — השלב לא ייגמר לך באמצע, וכשאתה מוכן לעבור שלב פשוט לחץ על <b>הכפתור הימני-תחתון בשעון</b>.
     </div>
 
     <!-- Collapsible preview + Send -->
@@ -453,7 +454,7 @@
     let state = {
       name: "3* 5',5',5'",
       nameManuallyEdited: false,
-      warmup: { enabled: true, mode: 'lap', durationSec: 600 },
+      warmup: { enabled: true, mode: 'lap', durationSec: 3600 },
       repeats: 3,
       steps: [
         { type: 'run', mode: 'time', durationSec: 300, label: '+15' },
@@ -461,7 +462,7 @@
         { type: 'run', mode: 'time', durationSec: 300, label: '-15' },
         { type: 'recover', mode: 'time', durationSec: 120, label: '' }
       ],
-      cooldown: { enabled: true, mode: 'lap', durationSec: 600 }
+      cooldown: { enabled: true, mode: 'lap', durationSec: 3600 }
     };
 
     let deferredPrompt = null;
@@ -658,7 +659,11 @@
       } else {
         obj.enabled = true;
         obj.mode = mode;
-        if (!obj.durationSec || obj.durationSec < 60) obj.durationSec = 600;
+        if (mode === 'lap' && (!obj.durationSec || obj.durationSec < 1800)) {
+          obj.durationSec = 3600; // 1h safety ceiling so Amazfit never cuts warmup/cooldown mid-way
+        } else if (mode === 'time' && (!obj.durationSec || obj.durationSec >= 3600)) {
+          obj.durationSec = 600;
+        }
       }
       renderAll();
     }
@@ -908,7 +913,9 @@
       document.getElementById('amazfitLapTip').classList.toggle('hidden', !anyLap);
 
       const totalSec = WP.calcTotalDurationSec(state);
-      document.getElementById('txtTotalDuration').textContent = `${anyLap ? '~ ' : 'סה"כ: '}${WP.secondsToDisplay(totalSec)}`;
+      document.getElementById('txtTotalDuration').textContent = anyLap
+        ? `זמן מוגדר: ${WP.secondsToDisplay(totalSec)} + Lap`
+        : `סה"כ: ${WP.secondsToDisplay(totalSec)}`;
       document.getElementById('intervalsPreview').textContent = WP.buildIntervalsDescription(state);
       renderVisualChart();
     }
@@ -920,32 +927,32 @@
       const segments = [];
       if (state.warmup.enabled) {
         segments.push({
-          sec: state.warmup.durationSec || 600,
+          sec: state.warmup.mode === 'lap' ? 300 : (state.warmup.durationSec || 600),
           color: 'var(--accent-warmup)',
           h: 26,
           lap: state.warmup.mode === 'lap',
-          title: `חימום: ${state.warmup.mode === 'lap' ? 'Lap' : WP.secondsToDisplay(state.warmup.durationSec)}`
+          title: `חימום: ${state.warmup.mode === 'lap' ? 'Lap (תקרה ' + WP.secondsToDisplay(state.warmup.durationSec) + ')' : WP.secondsToDisplay(state.warmup.durationSec)}`
         });
       }
       for (let r = 0; r < state.repeats; r++) {
         state.steps.forEach((s, i) => {
           const isRun = s.type === 'run';
           segments.push({
-            sec: s.durationSec || 60,
+            sec: s.mode === 'lap' ? 300 : (s.durationSec || 60),
             color: isRun ? 'var(--accent-run)' : 'var(--accent-rest)',
             h: isRun ? 42 : 20,
             lap: s.mode === 'lap',
-            title: `חזרה ${r + 1} שלב ${i + 1}: ${WP.secondsToDisplay(s.durationSec)}${s.label ? ' ' + s.label : ''}`
+            title: `חזרה ${r + 1} שלב ${i + 1}: ${s.mode === 'lap' ? 'Lap (תקרה ' + WP.secondsToDisplay(s.durationSec) + ')' : WP.secondsToDisplay(s.durationSec)}${s.label ? ' ' + s.label : ''}`
           });
         });
       }
       if (state.cooldown.enabled) {
         segments.push({
-          sec: state.cooldown.durationSec || 600,
+          sec: state.cooldown.mode === 'lap' ? 300 : (state.cooldown.durationSec || 600),
           color: 'var(--accent-cooldown)',
           h: 26,
           lap: state.cooldown.mode === 'lap',
-          title: `שחרור: ${state.cooldown.mode === 'lap' ? 'Lap' : WP.secondsToDisplay(state.cooldown.durationSec)}`
+          title: `שחרור: ${state.cooldown.mode === 'lap' ? 'Lap (תקרה ' + WP.secondsToDisplay(state.cooldown.durationSec) + ')' : WP.secondsToDisplay(state.cooldown.durationSec)}`
         });
       }
 
